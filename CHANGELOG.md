@@ -12,6 +12,27 @@ Downloads are on the [releases page](https://github.com/rayanisran/goldeneye-ran
 - **r6.1, r6.2, …** Hotfixes. They keep every race code and save working, so
   r6.1 can race r6.
 
+## [r6.2](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r6.2) (2026-11-30, Windows)
+
+Race codes and saves are the same as r6: r6.2 races r6 and r6.1.
+
+N64 ROM changes need a fresh base ROM: run `randomizer/n64/build_base.sh`
+again, then make the ROM with *Save Seed as ROM*.
+
+- **Fixed (N64):** quitting Bunker 1 froze the console. The cartridge counts
+  Bunker 1's records one higher than the PC version from an objective record
+  onwards, so the randomizer set up that level's items one record off; a key
+  moved to another level broke the record next to it, and the level's cleanup
+  crashed on it.
+- **New:** *N64 Controller Settings…* sets the options an N64 ROM starts with:
+  control style, screen, ratio, aim control, look up/down, auto-aim, sight
+  and ammo on screen, look ahead. Music and sound are always full. A save you
+  change in the watch keeps its own settings. On a cartridge without a save
+  chip, every level starts with them.
+- **Changed:** N64 defaults are control style 1.2, wide screen, look
+  up/down reversed and look ahead off.
+- **Changed:** *Load N64 ROM* is now *Save Seed as ROM*, next to *PLAY*.
+
 ## [r6.1](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r6.1) (2026-11-22, Windows and Linux)
 
 Race codes and saves are the same as r6: r6.1 races r6.

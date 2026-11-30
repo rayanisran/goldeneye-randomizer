@@ -365,14 +365,19 @@ class Launcher(tk.Tk):
 
         cur = ttk.LabelFrame(self, text="Current seed")
         cur.grid(row=2, column=0, sticky="nsew", padx=8, pady=2)
-        cur.columnconfigure(3, weight=1)
+        cur.columnconfigure(0, weight=1)
         ttk.Label(cur, textvariable=self.status, justify="left", wraplength=WRAP).grid(
-            row=0, column=0, columnspan=6, sticky="w", padx=8, pady=(2, 4))
-        ttk.Button(cur, text="Copy race code", command=self.copy_code).grid(row=1, column=0, sticky="w", padx=(8, 4), pady=(0, 6))
-        ttk.Button(cur, text="Spoiler log...", command=self.open_spoiler).grid(row=1, column=1, sticky="w", padx=(0, 4), pady=(0, 6))
-        ttk.Button(cur, text="Load N64 ROM", command=self.make_n64_rom).grid(row=1, column=2, sticky="w", padx=(0, 4), pady=(0, 6))
-        ttk.Button(cur, text="Stats", command=self.open_stats).grid(row=1, column=3, sticky="w", pady=(0, 6))
-        ttk.Button(cur, text="PLAY", command=self.play).grid(row=1, column=5, sticky="e", padx=8, pady=(0, 6))
+            row=0, column=0, sticky="w", padx=8, pady=(2, 4))
+        info = ttk.Frame(cur)
+        info.grid(row=1, column=0, sticky="ew", padx=8, pady=(0, 4))
+        ttk.Button(info, text="Copy race code", command=self.copy_code).pack(side="left", padx=(0, 4))
+        ttk.Button(info, text="Spoiler log...", command=self.open_spoiler).pack(side="left", padx=(0, 4))
+        ttk.Button(info, text="Stats", command=self.open_stats).pack(side="left")
+        go = ttk.Frame(cur)
+        go.grid(row=2, column=0, sticky="ew", padx=8, pady=(0, 6))
+        ttk.Button(go, text="N64 Controller Settings...", command=self.open_n64_settings).pack(side="left")
+        ttk.Button(go, text="PLAY", command=self.play).pack(side="right")
+        ttk.Button(go, text="Save Seed as ROM", command=self.make_n64_rom).pack(side="right", padx=(0, 4))
 
         note = ("Each level opens when you find its clearance, or when you beat the level before it.\n"
                 "The covert modem (Dam) and the tracking bug (Frigate) are the same item: either one works for both levels.\n"
@@ -745,7 +750,8 @@ class Launcher(tk.Tk):
         self.update()
         try:
             res = gen.generate(seed, settings, self.world)
-            Path(out).write_bytes(n64rom.patch(base.read_bytes(), gen.to_seedfile(res).pack()))
+            Path(out).write_bytes(n64rom.patch(base.read_bytes(), gen.to_seedfile(res).pack(),
+                                               defaults=self.load_prefs().get("n64_settings")))
         except (gen.GenerationError, ValueError, OSError) as e:
             messagebox.showerror(APP_TITLE, f"Could not make the N64 ROM: {e}")
             return
@@ -754,6 +760,83 @@ class Launcher(tk.Tk):
         messagebox.showinfo(APP_TITLE, f"Saved {out}\n\nExperimental, not yet tested on a real N64. It needs an "
                                        "Expansion Pak, and the save type set to EEPROM 16K (EverDrive OS 3.x "
                                        "picks that up from the ROM). Items don't glow on the N64.")
+
+    def open_n64_settings(self):
+        """The watch's options for N64 ROMs: every save still on the game's
+        defaults starts with these (n64rom.defaults_block)."""
+        cur = {**n64rom.N64_DEFAULTS, **self.load_prefs().get("n64_settings", {})}
+        win = tk.Toplevel(self)
+        win.title("N64 Controller Settings")
+        win.resizable(False, False)
+        win.transient(self)
+        frame = ttk.Frame(win, padding=10)
+        frame.grid(row=0, column=0, sticky="nsew")
+
+        v = {
+            "control": tk.StringVar(value=cur["control"]),
+            "screen": tk.StringVar(value=cur["screen"]),
+            "ratio_16_9": tk.BooleanVar(value=cur["ratio_16_9"]),
+            "auto_aim": tk.BooleanVar(value=cur["auto_aim"]),
+            "aim_toggle": tk.BooleanVar(value=cur["aim_toggle"]),
+            "look_reverse": tk.BooleanVar(value=cur["look_reverse"]),
+            "sight": tk.BooleanVar(value=cur["sight"]),
+            "ammo": tk.BooleanVar(value=cur["ammo"]),
+            "look_ahead": tk.BooleanVar(value=cur["look_ahead"]),
+        }
+        row = 0
+
+        def label(text):
+            ttk.Label(frame, text=text).grid(row=row, column=0, sticky="w", padx=(0, 10), pady=3)
+
+        label("Control style")
+        ttk.Combobox(frame, textvariable=v["control"], values=n64rom.CONTROL_STYLES, state="readonly",
+                     width=16).grid(row=row, column=1, sticky="w")
+        row += 1
+        label("Screen")
+        ttk.Combobox(frame, textvariable=v["screen"], values=n64rom.SCREENS, state="readonly",
+                     width=16).grid(row=row, column=1, sticky="w")
+        row += 1
+        label("Ratio")
+        box = ttk.Frame(frame)
+        box.grid(row=row, column=1, sticky="w")
+        ttk.Radiobutton(box, text="Normal", variable=v["ratio_16_9"], value=False).pack(side="left")
+        ttk.Radiobutton(box, text="16:9", variable=v["ratio_16_9"], value=True).pack(side="left", padx=(8, 0))
+        row += 1
+        label("Aim control")
+        box = ttk.Frame(frame)
+        box.grid(row=row, column=1, sticky="w")
+        ttk.Radiobutton(box, text="Hold", variable=v["aim_toggle"], value=False).pack(side="left")
+        ttk.Radiobutton(box, text="Toggle", variable=v["aim_toggle"], value=True).pack(side="left", padx=(8, 0))
+        row += 1
+        label("Look up/down")
+        box = ttk.Frame(frame)
+        box.grid(row=row, column=1, sticky="w")
+        ttk.Radiobutton(box, text="Forward", variable=v["look_reverse"], value=False).pack(side="left")
+        ttk.Radiobutton(box, text="Reverse", variable=v["look_reverse"], value=True).pack(side="left", padx=(8, 0))
+        row += 1
+        for key, name in (("auto_aim", "Auto-aim"), ("sight", "Sight on-screen"),
+                          ("ammo", "Ammo on-screen"), ("look_ahead", "Look ahead")):
+            ttk.Checkbutton(frame, text=name, variable=v[key]).grid(row=row, column=0, columnspan=2, sticky="w", pady=1)
+            row += 1
+        ttk.Label(frame, text="Used by every save you haven't changed in the watch.\n"
+                              "Applies to the next ROM you make with Save Seed as ROM.",
+                  foreground=NOTE, justify="left").grid(row=row, column=0, columnspan=2, sticky="w", pady=(8, 4))
+        row += 1
+
+        def reset():
+            for key, var in v.items():
+                var.set(n64rom.N64_DEFAULTS[key])
+
+        def save():
+            self.save_prefs(n64_settings={key: var.get() for key, var in v.items()})
+            win.destroy()
+
+        buttons = ttk.Frame(frame)
+        buttons.grid(row=row, column=0, columnspan=2, sticky="ew", pady=(6, 0))
+        ttk.Button(buttons, text="Reset", command=reset).pack(side="left")
+        ttk.Button(buttons, text="Cancel", command=win.destroy).pack(side="right")
+        ttk.Button(buttons, text="Save", command=save).pack(side="right", padx=(0, 6))
+        win.grab_set()
 
     def play(self):
         exe = find_exe(self.root)

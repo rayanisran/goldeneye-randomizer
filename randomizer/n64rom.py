@@ -26,6 +26,34 @@ TOKEN_LEN = 160 * 4
 OPT_GLOW_ITEMS = 0x04    # seed options byte (rando.c OPT_GLOW_ITEMS)
 BASE_NAME = "ge007-rando-base.z64"
 
+# Default game settings (the watch's options), used by every save the player
+# hasn't changed. "GEDF", u16 options, u8 music volume, u8 sound volume
+# (both always full).
+DEFAULTS_ROM = 0xFFC000   # rando.c RANDO_DEFAULTS_ROM
+CONTROL_STYLES = ["1.1 Honey", "1.2 Solitaire", "1.3 Kissy", "1.4 Goodnight",
+                  "2.1 Plenty", "2.2 Galore", "2.3 Domino", "2.4 Goodhead"]
+SCREENS = ["Full", "Wide", "Cinema"]
+N64_DEFAULTS = {
+    "control": "1.2 Solitaire", "screen": "Wide", "ratio_16_9": False,
+    "auto_aim": True, "aim_toggle": False, "look_reverse": True,
+    "sight": True, "ammo": True, "look_ahead": False,
+}
+
+
+def defaults_block(d=None):
+    """The settings block from launcher choices (missing keys: N64_DEFAULTS)."""
+    d = {**N64_DEFAULTS, **(d or {})}
+    opts = (CONTROL_STYLES.index(d["control"]) if d["control"] in CONTROL_STYLES else 1) << 8
+    opts |= 0x0001 if d["look_reverse"] else 0
+    opts |= 0x0002 if d["auto_aim"] else 0
+    opts |= 0x0004 if d["aim_toggle"] else 0
+    opts |= 0x0008 if d["sight"] else 0
+    opts |= 0x0010 if d["look_ahead"] else 0
+    opts |= 0x0020 if d["ammo"] else 0
+    opts |= {"Wide": 0x0040, "Cinema": 0x0800}.get(d["screen"], 0)
+    opts |= 0x0080 if d["ratio_16_9"] else 0
+    return b"GEDF" + opts.to_bytes(2, "big") + b"\xff\xff"
+
 
 def find_base(root):
     """The base ROM where build_base.sh puts it, or next to the game's data."""
@@ -69,8 +97,9 @@ def check(rom):
     return out
 
 
-def patch(base, seed_blob, tokens=""):
-    """Base ROM bytes + a packed seed -> the finished 16 MB ROM."""
+def patch(base, seed_blob, tokens="", defaults=None):
+    """Base ROM bytes + a packed seed -> the finished 16 MB ROM. `defaults`:
+    the launcher's N64 settings (None = N64_DEFAULTS)."""
     if base[:4] != b"\x80\x37\x12\x40":
         raise ValueError("base ROM must be big-endian (.z64)")
     if len(base) > SEED_ROM:
@@ -84,6 +113,8 @@ def patch(base, seed_blob, tokens=""):
     rom = bytearray(base) + bytes(ROM_SIZE - len(base))
     rom[SEED_ROM:SEED_ROM + len(seed_blob)] = seed_blob
     rom[TOKEN_ROM:TOKEN_ROM + TOKEN_LEN] = tokens.encode("ascii").ljust(TOKEN_LEN, b"\0")
+    block = defaults_block(defaults)
+    rom[DEFAULTS_ROM:DEFAULTS_ROM + len(block)] = block
     rom[0x3C:0x3E] = b"ED"          # advanced homebrew header: game ID
     rom[0x3F] = 0x20                # save type 2 = 16K EEPROM
     crc1, crc2 = cic6102_crc(rom)   # unchanged (it covers 0x1000-0x101000), kept honest anyway

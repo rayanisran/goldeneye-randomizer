@@ -113,6 +113,11 @@ void randoBootTokens(void);
 /* N64 boss.c, after the heap is split into pools: with an Expansion Pak the
  * level heap moves to its extra 4 MB. */
 void randoUseExpansionPak(void);
+/* N64 file2.c fileLoadSettingsForFolder: a save still on the game's default
+ * settings gets the launcher's N64 settings instead (written into the ROM by
+ * n64rom.py); `scratch` (a save_data) holds the result. Returns the save to
+ * load the settings from. */
+void *randoDefaultSettings(void *save, void *scratch);
 #endif
 
 /* propobj.c ammo_collected_from_weapon: guns dropped by guards give 5 rounds. */

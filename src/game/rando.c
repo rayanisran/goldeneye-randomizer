@@ -284,6 +284,13 @@ static char s_invNames[RANDO_MAX_ITEMS][RANDO_NAME_LEN];   /* watch names of add
 static s32 randoIoLoadSeed(u8 *buf, s32 max);
 #ifndef PORT
 static s32 randoSaveMissing(void);   /* N64: no 16K EEPROM, progress can't be kept */
+static s32 s_logOn;                  /* test ROM token -rlog */
+static s32 s_ramLog;                 /* test ROM token -rram: the log goes to RAM_LOG (emulators without IS-Viewer) */
+static s32 s_unlockAll;              /* test ROM token -runlock: every level open */
+static void ramLogBeat(s32 where);
+#define RAM_LOG       0x807F0000     /* -rram: 64 KB at the top of the Expansion Pak */
+#define RAM_LOG_SIZE  0x10000
+#define RAM_LOG_TEXT  0x40
 #endif
 static s32 randoIoLoadSave(RandoSave *save);
 static void randoIoWriteSave(const RandoSave *save);
@@ -400,9 +407,18 @@ static void appendNum(char *buf, s32 n)
 /* "weapons 4 8 38 | ammo 1:21 5:10 | holding 8/0 | health 0.75 armour 0.00" */
 static void logInventory(const char *what)
 {
-    char inv[384] = "";
+    /* static and sized for every slot full: 384 bytes on the stack could
+     * overflow with a big inventory */
+    static char inv[1100];
     s32 i;
 
+#ifndef PORT
+    if (!s_logOn)
+    {
+        return;   /* the cartridge only logs on test ROMs */
+    }
+#endif
+    inv[0] = '\0';
     strcat(inv, "weapons");
     for (i = ITEM_KNIFE; i < RANDO_ITEM_SLOTS; i++)
     {
@@ -431,7 +447,11 @@ static void logInventory(const char *what)
     appendNum(inv, s_save.equipped[0]);
     strcat(inv, "/");
     appendNum(inv, s_save.equipped[1]);
+#ifdef PORT
     RANDOLOG("    %s: %s | health %.2f armour %.2f\n", what, inv, s_save.health, s_save.armour);
+#else
+    RANDOLOG("    %s: %s | health %d%% armour %d%%\n", what, inv, (int)(s_save.health * 100), (int)(s_save.armour * 100));
+#endif
 }
 
 static s32 levelEnabled(s32 lvl)
@@ -517,6 +537,12 @@ static s32 levelUnlocked(s32 lvl)
     {
         return FALSE;
     }
+#ifndef PORT
+    if (s_unlockAll)
+    {
+        return TRUE;
+    }
+#endif
     if (lvl == SP_LEVEL_CRADLE)
     {
         return cradleUnlocked();
@@ -787,6 +813,25 @@ static s32 recordBytes(s32 type)
     return sizepropdef(&hdr) * 4;
 }
 
+/* Record length as the randomizer numbers records (the setup files and the PC
+ * port). The N64 game's own sizepropdef takes an objective "copy item" record
+ * (Bunker 1's GoldenEye key copy) as 1 word and its other 2 words as a record
+ * of their own, so on the cartridge every later Bunker 1 record was one off:
+ * a moved-away key's "don't load" flags went into the next record's header,
+ * the level's teardown walk then lost its place and quitting Bunker 1 crashed
+ * (11-30). Only the randomizer's own numbering changes; the game still walks
+ * the records its way, and records after this one shift alike in both. */
+static s32 recordWords(PropDefHeaderRecord *p)
+{
+#ifndef PORT
+    if (p->type == PROPDEF_OBJECTIVE_COPY_ITEM)
+    {
+        return 3;
+    }
+#endif
+    return sizepropdef(p);
+}
+
 /* MODE_SAFE: the item sits where the safe's own contents were, and the safe's
  * link record points at it instead, so it stays locked in until the safe is
  * opened. Returns the pad. */
@@ -1024,7 +1069,7 @@ void randoPatchSetup(s32 stageId)
 
     base = (u8 *)g_CurrentSetup.propDefs;
     nrec = 0;
-    for (p = (PropDefHeaderRecord *)base; p->type != PROPDEF_END; p = (PropDefHeaderRecord *)((u32 *)p + sizepropdef(p)))
+    for (p = (PropDefHeaderRecord *)base; p->type != PROPDEF_END; p = (PropDefHeaderRecord *)((u32 *)p + recordWords(p)))
     {
         if (nrec < RANDO_MAX_RECORDS)
         {
@@ -1700,6 +1745,9 @@ void randoTick(void)
     RandoSave before;
 
     g_randoHighlightMsg = FALSE;   /* a pickup sets and uses it within one call */
+#ifndef PORT
+    ramLogBeat(1);
+#endif
 
     if (s_level < 0 || g_CurrentPlayer == NULL || g_CurrentPlayer->prop == NULL)
     {
@@ -1855,18 +1903,25 @@ static void commit(s32 withhealth)
 
 void randoStageLoad(s32 stage)
 {
+    RANDOLOG("--- stage load %d (from level %d)\n", stage, s_level);
+#ifndef PORT
+    ramLogBeat(2);
+#endif
     if (s_level >= 0)
     {
         /* health and armour carry over on completion and on quitting;
          * dying returns you with what you came in with */
         commit(s_completed || !s_died);
+        RANDOLOG("    leave: committed\n");
         saveNow();
+        RANDOLOG("    leave: saved\n");
         /* [N s]: the game's own mission timer for the visit (the launcher's stats) */
         RANDOLOG("<-- Leave %s: %s [%d s]\n", s_levelNames[s_level],
                  s_completed ? "COMPLETED" : s_died ? "died (health stays as it was on entry)"
                                                     : "left without completing (health and armour kept)",
                  (int)(getMissiontimer() / 60));
         logInventory("kept");
+        RANDOLOG("    leave: done\n");
     }
     s_level = -1;
     s_mirror = FALSE;
@@ -2348,12 +2403,20 @@ static void randoIoWriteSave(const RandoSave *save)
 
 #define RANDO_SEED_ROM   0xFF0000   /* randomizer/n64rom.py SEED_ROM */
 #define RANDO_TOKEN_ROM  0xFFB000   /* n64rom.py TOKEN_ROM (where dev carts kept the token string) */
+#define RANDO_DEFAULTS_ROM 0xFFC000 /* n64rom.py DEFAULTS_ROM: "GEDF", u16 options, u8 music, u8 sfx */
+#include "file2.h"
+
+static struct
+{
+    s32 loaded;
+    u16 options;
+    u8 music, sfx;
+} s_defaults;
 #define RANDO_EEP_BLOCK  64
 #define RANDO_EEP_16K    2          /* osEepromProbe: EEPROM_TYPE_16K */
 
 static RandoSave s_eepShadow;       /* what the EEPROM holds: only changed blocks are written */
 static s32 s_eepOk = -1;
-static s32 s_logOn;                 /* test ROM token -rlog */
 
 static void romRead(u8 *dst, u32 rom, s32 len)
 {
@@ -2401,7 +2464,7 @@ void randoUseExpansionPak(void)
     g_mempPools[MEMPOOL_PERMANENT].start = g_mempPools[MEMPOOL_STAGE].start;
     g_mempPools[MEMPOOL_STAGE].start = (u8 *)0x80400000;
     g_mempPools[MEMPOOL_STAGE].pos = (u8 *)0x80400000;
-    g_mempPools[MEMPOOL_STAGE].end = (u8 *)0x80800000;
+    g_mempPools[MEMPOOL_STAGE].end = (u8 *)(s_ramLog ? RAM_LOG : 0x80800000);
 }
 
 void randoBootTokens(void)
@@ -2411,7 +2474,18 @@ void randoBootTokens(void)
      * -rlog, at RANDO_TOKEN_ROM) are added after them. Empty on normal ROMs. */
     static char rom[640];
     static char str[64 + 640];
+    u8 d[8];
     s32 i, n;
+
+    /* the launcher's default settings (every ROM it makes has them) */
+    romRead(d, RANDO_DEFAULTS_ROM, sizeof(d));
+    if (d[0] == 'G' && d[1] == 'E' && d[2] == 'D' && d[3] == 'F')
+    {
+        s_defaults.loaded = TRUE;
+        s_defaults.options = (d[4] << 8) | d[5];
+        s_defaults.music = d[6];
+        s_defaults.sfx = d[7];
+    }
 
     romRead((u8 *)rom, RANDO_TOKEN_ROM, sizeof(rom));
     if (rom[0] == '\0')
@@ -2428,6 +2502,38 @@ void randoBootTokens(void)
     tokenSetString(str);
     /* noted now: every level load replaces the token string with its memory settings */
     s_logOn = tokenFind(1, "-rlog") != NULL;
+    s_unlockAll = tokenFind(1, "-runlock") != NULL;
+    s_ramLog = tokenFind(1, "-rram") != NULL && osMemSize >= 0x800000;
+    if (s_ramLog)
+    {
+        u32 *h = (u32 *)RAM_LOG;
+
+        memset((void *)RAM_LOG, 0, RAM_LOG_SIZE);
+        h[0] = 0x4745524C;   /* "GERL" */
+        h[1] = 0x4F473031;   /* "OG01" */
+        s_logOn = TRUE;
+    }
+}
+
+void *randoDefaultSettings(void *vsave, void *vscratch)
+{
+    save_data *save = (save_data *)vsave;
+    save_data *out = (save_data *)vscratch;
+
+    /* a save the player changed in the watch keeps its own settings */
+    if (!s_defaults.loaded || save == NULL || save->options != DEFAULT_OPTIONS
+        || save->music_vol != 0xFF || save->sfx_vol != 0xFF)
+    {
+        return save;
+    }
+    if (out != save)
+    {
+        *out = *save;
+    }
+    out->options = s_defaults.options;
+    out->music_vol = s_defaults.music;
+    out->sfx_vol = s_defaults.sfx;
+    return out;
 }
 
 static s32 eepReady(void)
@@ -2489,6 +2595,38 @@ static char *isvOut(char *dst, const char *src, u32 n)
     return dst;
 }
 
+/* Test ROMs only (token -rram): a 64 KB log at the top of the Expansion Pak.
+ * Header words: magic "GERLOG01", bytes written so far, heartbeat (ticks),
+ * last place (1 tick, 2 stage load), current stage. Text follows at +0x40,
+ * wrapping. Read out of the emulator's memory by a tool. */
+
+static void ramLogBeat(s32 where)
+{
+    extern s32 g_CurrentStageToLoad;
+    u32 *h = (u32 *)RAM_LOG;
+
+    if (!s_ramLog)
+    {
+        return;
+    }
+    h[3]++;
+    h[4] = where;
+    h[5] = g_CurrentStageToLoad;
+}
+
+static void ramLogWrite(const char *s, s32 n)
+{
+    u32 *h = (u32 *)RAM_LOG;
+    u8 *text = (u8 *)RAM_LOG + RAM_LOG_TEXT;
+    s32 room = RAM_LOG_SIZE - RAM_LOG_TEXT, i;
+
+    for (i = 0; i < n; i++)
+    {
+        text[(h[2] + i) % room] = s[i];
+    }
+    h[2] += n;
+}
+
 static void randoLog(const char *fmt, ...)
 {
     static char line[256];
@@ -2507,6 +2645,11 @@ static void randoLog(const char *fmt, ...)
     {
         n = sizeof(line) - 4;
         line[n - 1] = '\n';   /* cut short: still a whole line */
+    }
+    if (s_ramLog)
+    {
+        ramLogWrite(line, n);
+        return;
     }
     for (i = 0; i < n; i += 4)
     {
