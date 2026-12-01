@@ -811,7 +811,7 @@ class Launcher(tk.Tk):
         label("Look up/down")
         box = ttk.Frame(frame)
         box.grid(row=row, column=1, sticky="w")
-        ttk.Radiobutton(box, text="Forward", variable=v["look_reverse"], value=False).pack(side="left")
+        ttk.Radiobutton(box, text="Upright", variable=v["look_reverse"], value=False).pack(side="left")
         ttk.Radiobutton(box, text="Reverse", variable=v["look_reverse"], value=True).pack(side="left", padx=(8, 0))
         row += 1
         for key, name in (("auto_aim", "Auto-aim"), ("sight", "Sight on-screen"),

@@ -12,7 +12,7 @@ Downloads are on the [releases page](https://github.com/rayanisran/goldeneye-ran
 - **r6.1, r6.2, …** Hotfixes. They keep every race code and save working, so
   r6.1 can race r6.
 
-## r6.3 (not released yet)
+## [r6.3](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r6.3) (2026-11-30, Linux)
 
 Race codes and saves are the same as r6: r6.3 races r6, r6.1 and r6.2.
 
@@ -24,6 +24,14 @@ again, then make the ROM with *Save Seed as ROM*.
   the JANUS keycards, like on PC. A or Z: next page, B: previous page, L or
   R: close.
 - **Removed (N64):** the "No 16K EEPROM" message at the start of every level.
+- **Fixed (N64):** on a cartridge without a save chip, folder 1 ignored the
+  *N64 Controller Settings* and started with every option off (control style
+  1.1, full screen, no sight or ammo) and the music and sound muted. With no
+  EEPROM the game's save table stays zeroed and folder 1 matched it; every
+  folder now gets the settings.
+- **Fixed (N64):** *N64 Controller Settings* had look up/down the wrong way
+  round: Reverse made a ROM that started on Upright. The window now says
+  Upright and Reverse, like the watch.
 
 ## [r6.2](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r6.2) (2026-11-30, Windows)
 

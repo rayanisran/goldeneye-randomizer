@@ -350,9 +350,9 @@ index 004247dc..934c9102 100644
  
      save = fileGetSaveForFoldernum(folder);
 +#ifdef GE_RANDOMIZER
-+    if (!save)
++    if (!save || !fileGamePakProbe())
 +    {
-+        save = &blank;   /* no save (a cart without EEPROM): the defaults, not the last level's */
++        save = &blank;   /* no EEPROM: saves[] stays zeroed and folder 1 matches it, so use the defaults */
 +    }
 +    save = (save_data *)randoDefaultSettings(save, &blank);   /* the launcher's N64 settings */
 +#endif

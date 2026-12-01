@@ -44,7 +44,7 @@ def defaults_block(d=None):
     """The settings block from launcher choices (missing keys: N64_DEFAULTS)."""
     d = {**N64_DEFAULTS, **(d or {})}
     opts = (CONTROL_STYLES.index(d["control"]) if d["control"] in CONTROL_STYLES else 1) << 8
-    opts |= 0x0001 if d["look_reverse"] else 0
+    opts |= 0 if d["look_reverse"] else 0x0001   # the game: bit set = Upright, clear = Reverse (options.c)
     opts |= 0x0002 if d["auto_aim"] else 0
     opts |= 0x0004 if d["aim_toggle"] else 0
     opts |= 0x0008 if d["sight"] else 0
