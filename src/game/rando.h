@@ -118,6 +118,11 @@ void randoUseExpansionPak(void);
  * n64rom.py); `scratch` (a save_data) holds the result. Returns the save to
  * load the settings from. */
 void *randoDefaultSettings(void *save, void *scratch);
+/* N64 front.c: the item list on the menus (L/R, like the PC overlay's).
+ * Update returns TRUE while it is open, so the menu underneath skips this
+ * frame's buttons; Render draws it over the menu. */
+s32  randoMenuListUpdate(s32 menu);
+Gfx *randoMenuListRender(Gfx *gdl, s32 menu);
 #endif
 
 /* propobj.c ammo_collected_from_weapon: guns dropped by guards give 5 rounds. */

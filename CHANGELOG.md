@@ -12,6 +12,19 @@ Downloads are on the [releases page](https://github.com/rayanisran/goldeneye-ran
 - **r6.1, r6.2, …** Hotfixes. They keep every race code and save working, so
   r6.1 can race r6.
 
+## r6.3 (not released yet)
+
+Race codes and saves are the same as r6: r6.3 races r6, r6.1 and r6.2.
+
+N64 ROM changes need a fresh base ROM: run `randomizer/n64/build_base.sh`
+again, then make the ROM with *Save Seed as ROM*.
+
+- **New (N64):** the item list on the menus. Press L or R on the mode,
+  mission, difficulty or briefing screen to see every item you've found and
+  the JANUS keycards, like on PC. A or Z: next page, B: previous page, L or
+  R: close.
+- **Removed (N64):** the "No 16K EEPROM" message at the start of every level.
+
 ## [r6.2](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r6.2) (2026-11-30, Windows)
 
 Race codes and saves are the same as r6: r6.2 races r6 and r6.1.

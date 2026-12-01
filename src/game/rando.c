@@ -287,6 +287,7 @@ static s32 randoSaveMissing(void);   /* N64: no 16K EEPROM, progress can't be ke
 static s32 s_logOn;                  /* test ROM token -rlog */
 static s32 s_ramLog;                 /* test ROM token -rram: the log goes to RAM_LOG (emulators without IS-Viewer) */
 static s32 s_unlockAll;              /* test ROM token -runlock: every level open */
+static s32 s_listAll;                /* test ROM token -rlistall: item list open on every screen */
 static void ramLogBeat(s32 where);
 #define RAM_LOG       0x807F0000     /* -rram: 64 KB at the top of the Expansion Pak */
 #define RAM_LOG_SIZE  0x10000
@@ -1388,21 +1389,24 @@ char *randoInvName(ObjectRecord *obj)
     return NULL;
 }
 
-#ifdef PORT   /* the PC options overlay's list (its buffer would cost the N64 10 KB) */
 int randoMenuItemNames(const char **names, int max)
 {
-    /* Menu item list (port optionsoverlay.c): short names of every item found
-     * so far, alphabetical, no levels. -1 when not on the menus of a seed. */
+    /* Menu item list (port optionsoverlay.c, N64 randoMenuListRender): short
+     * names of every item found so far, alphabetical, no levels. -1 when not
+     * on the menus of a seed. */
     static char buf[RANDO_MAX_ITEMS][RANDO_NAME_LEN];
-    s32 i, j, n = 0;
+    s32 i, j, n = 0, all = FALSE;
 
     if (!randoActive() || s_level >= 0)
     {
         return -1;
     }
+#ifndef PORT
+    all = s_listAll;   /* test ROMs (-rlistall): every item, to see a full list */
+#endif
     for (i = 0; i < s_seed.nitems && n < max; i++)
     {
-        if (!itemFound(i) || s_seed.items[i].kind == KIND_PICKUP || s_seed.items[i].kind == KIND_LETTER)
+        if ((!itemFound(i) && !all) || s_seed.items[i].kind == KIND_PICKUP || s_seed.items[i].kind == KIND_LETTER)
         {
             continue;   /* code letters have their own section (randoMenuCodeLetters) */
         }
@@ -1430,6 +1434,7 @@ int randoMenuItemNames(const char **names, int max)
     return n;
 }
 
+#ifdef PORT
 int randoRunTimer(char *out, int size)
 {
     /* the run timer as "1:02:03.4" / "2:03.4": 0 = nothing to show, 1 running,
@@ -1456,6 +1461,8 @@ int randoRunTimer(char *out, int size)
     }
     return (s_save.runflags & RUN_FINISHED) ? 2 : 1;
 }
+
+#endif
 
 int randoMenuCodeLetters(char *code)
 {
@@ -1485,7 +1492,6 @@ int randoMenuCodeLetters(char *code)
     code[CODE_LETTERS] = '\0';
     return lettersFound();
 }
-#endif
 
 void randoLogEvent(const char *line)
 {
@@ -1759,10 +1765,8 @@ void randoTick(void)
         RANDOLOG("    DIED on %s\n", s_levelNames[s_level]);
     }
 #ifndef PORT
-    if (s_tickCount == 120 && g_CameraMode == CAMERAMODE_FP && randoSaveMissing())
-    {
-        hudmsgBottomShow("No 16K EEPROM: progress won't save");
-    }
+    /* (No "No 16K EEPROM" message any more: on a cart without one it showed
+     * on every level, his ask 11-30. The run still works within a session.) */
 #endif
     if (s_tickCount == 300 && g_CameraMode == CAMERAMODE_FP)
     {
@@ -2503,6 +2507,7 @@ void randoBootTokens(void)
     /* noted now: every level load replaces the token string with its memory settings */
     s_logOn = tokenFind(1, "-rlog") != NULL;
     s_unlockAll = tokenFind(1, "-runlock") != NULL;
+    s_listAll = tokenFind(1, "-rlistall") != NULL;
     s_ramLog = tokenFind(1, "-rram") != NULL && osMemSize >= 0x800000;
     if (s_ramLog)
     {
@@ -2534,6 +2539,182 @@ void *randoDefaultSettings(void *vsave, void *vscratch)
     out->music_vol = s_defaults.music;
     out->sfx_vol = s_defaults.sfx;
     return out;
+}
+
+/* ------------------------------------------------------------ N64 item list
+ *
+ * L or R on the menus (mode select to briefing; file select uses L/R for its
+ * delete prompt) shows every item found so far on a dark card, like the PC
+ * overlay: the JANUS keycards' word, then the names in one or two columns.
+ * While it is open: A or Z next page (closes after the last), B previous
+ * (closes on the first), L or R close. */
+#include "textrelated.h"
+#include "fr.h"
+
+/* the card fills the menu screen (440x330 on the menus, 320x240 on others) less a margin */
+#define LIST_X0     (viGetX() / 11)
+#define LIST_Y0     (viGetY() / 10)
+#define LIST_X1     (viGetX() - viGetX() / 11)
+#define LIST_Y1     (viGetY() - viGetY() / 10)
+#define LIST_LINE   12
+#define LIST_CHARS  26          /* a name's longest run in a two-column page */
+
+static s32 s_listPage;          /* 1-based page shown, 0 = closed */
+static s32 s_listPages = 1;     /* pages at the last draw */
+
+static s32 listMenuAllowed(s32 menu)
+{
+    return s_listAll || menu == MENU_MODE_SELECT || menu == MENU_MISSION_SELECT || menu == MENU_DIFFICULTY
+        || menu == MENU_007_OPTIONS || menu == MENU_BRIEFING;
+}
+
+s32 randoMenuListUpdate(s32 menu)
+{
+    const char *probe[1];
+    u16 toggle, next, prev;
+
+    if (!listMenuAllowed(menu) || randoMenuItemNames(probe, 0) < 0)
+    {
+        s_listPage = 0;
+        return FALSE;
+    }
+    if (s_listAll && s_listPage == 0)
+    {
+        s_listPage = 1;   /* test ROMs: open on every screen */
+    }
+    toggle = joyGetButtonsPressedThisFrame(PLAYER_1, L_TRIG | R_TRIG);
+    if (s_listPage == 0)
+    {
+        if (toggle)
+        {
+            s_listPage = 1;
+            return TRUE;
+        }
+        return FALSE;
+    }
+    next = joyGetButtonsPressedThisFrame(PLAYER_1, A_BUTTON | Z_TRIG);
+    prev = joyGetButtonsPressedThisFrame(PLAYER_1, B_BUTTON);
+    if (toggle)
+    {
+        s_listPage = 0;
+    }
+    else if (next)
+    {
+        s_listPage = s_listPage < s_listPages ? s_listPage + 1 : 0;
+    }
+    else if (prev)
+    {
+        s_listPage--;   /* from page 1: closed */
+    }
+    return TRUE;   /* this frame's buttons were the list's */
+}
+
+static Gfx *listText(Gfx *gdl, s32 x, s32 y, const char *text, u32 colour)
+{
+    return textRender(gdl, &x, &y, (char *)text, ptrFontZurichBoldChars, ptrFontZurichBold, colour,
+                      viGetX(), viGetY(), 0, 0);
+}
+
+Gfx *randoMenuListRender(Gfx *gdl, s32 menu)
+{
+    static const char *names[128];
+    static char line[64];
+    char code[8];
+    s32 n, letters, rows, cols, per, first, i, k, colW, top;
+
+    if (s_listPage == 0 || !listMenuAllowed(menu))
+    {
+        return gdl;
+    }
+    n = randoMenuItemNames(names, 128);
+    if (n < 0)
+    {
+        return gdl;
+    }
+    letters = randoMenuCodeLetters(code);
+
+    gdl = microcode_constructor(gdl);
+    gdl = microcode_constructor_related_to_menus(gdl, LIST_X0, LIST_Y0, LIST_X1, LIST_Y1, 0x000000D8);
+    gdl = microcode_constructor_related_to_menus(gdl, LIST_X0, LIST_Y0 + 17, LIST_X1, LIST_Y0 + 18, 0x40FF60A0);
+    strcpy(line, "ITEMS FOUND: ");
+    appendNum(line, n + (letters > 0 ? letters : 0));
+    gdl = listText(gdl, LIST_X0 + 8, LIST_Y0 + 4, line, 0xFFE066FF);
+    top = LIST_Y0 + 24;
+
+    if (letters >= 0)
+    {
+        strcpy(line, "JANUS KEYCARDS: ");
+        appendNum(line, letters);
+        strcat(line, "/5");
+        gdl = listText(gdl, LIST_X0 + 8, top, line, 0xFFE066FF);
+        top += LIST_LINE + 2;
+        for (k = 0; code[k] != '\0'; k++)
+        {
+            s32 sx = LIST_X0 + 14 + k * 18;
+
+            /* a line under each letter's slot (the font has no '_') */
+            gdl = microcode_constructor_related_to_menus(gdl, sx, top + LIST_LINE, sx + 11, top + LIST_LINE + 1,
+                                                         code[k] == '_' ? 0x808080DC : 0xFFE066DC);
+            if (code[k] != '_')
+            {
+                char one[2];
+
+                one[0] = code[k];
+                one[1] = '\0';
+                gdl = listText(gdl, sx + 2, top, one, 0xFFE066FF);
+            }
+        }
+        top += LIST_LINE + 6;
+        gdl = microcode_constructor_related_to_menus(gdl, LIST_X0 + 8, top, LIST_X1 - 8, top + 1, 0x606060A0);
+        top += 6;
+    }
+
+    rows = (LIST_Y1 - top - LIST_LINE - 8) / LIST_LINE;
+    if (rows < 1)
+    {
+        rows = 1;
+    }
+    cols = n > rows ? 2 : 1;
+    per = rows * cols;
+    s_listPages = n > 0 ? (n + per - 1) / per : 1;
+    if (s_listPage > s_listPages)
+    {
+        s_listPage = s_listPages;   /* the list shrank */
+    }
+    first = (s_listPage - 1) * per;
+    colW = (LIST_X1 - LIST_X0 - 16) / cols;
+
+    if (n == 0)
+    {
+        gdl = listText(gdl, LIST_X0 + 8, top, letters >= 0 ? "No other items yet." : "Nothing yet.", 0xD0D0D0FF);
+    }
+    for (i = 0; i < per && first + i < n; i++)
+    {
+        const char *name = names[first + i];
+
+        if (cols == 2 && (s32)strlen(name) > LIST_CHARS)
+        {
+            memcpy(line, name, LIST_CHARS - 2);
+            strcpy(line + LIST_CHARS - 2, "..");
+            name = line;
+        }
+        gdl = listText(gdl, LIST_X0 + 8 + (i / rows) * colW, top + (i % rows) * LIST_LINE, name, 0xF0F0F0FF);
+    }
+
+    if (s_listPages > 1)
+    {
+        strcpy(line, "PAGE ");
+        appendNum(line, s_listPage);
+        strcat(line, "/");
+        appendNum(line, s_listPages);
+        gdl = listText(gdl, LIST_X1 - 60, LIST_Y0 + 4, line, 0xA0A0A0FF);
+        gdl = listText(gdl, LIST_X0 + 8, LIST_Y1 - LIST_LINE - 4, "A/Z: Next Page   B: Previous Page   L/R: Close", 0xA0A0A0FF);
+    }
+    else
+    {
+        gdl = listText(gdl, LIST_X0 + 8, LIST_Y1 - LIST_LINE - 4, "L/R: Close", 0xA0A0A0FF);
+    }
+    return gdl;
 }
 
 static s32 eepReady(void)

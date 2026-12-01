@@ -378,7 +378,7 @@ index 4be8d4d9..42ca76b7 100644
  extern ChrRecord *g_CurModelChr;
  
 diff --git a/src/game/front.c b/src/game/front.c
-index 0ac962f2..093b99eb 100644
+index 0ac962f2..aacfe7e8 100644
 --- a/src/game/front.c
 +++ b/src/game/front.c
 @@ -179,6 +179,9 @@ s32 mp_char_cur_select_player[MAX_PLAYER_COUNT];
@@ -405,6 +405,31 @@ index 0ac962f2..093b99eb 100644
      if ((besttime == 0) || (!(besttime < 0x3FF))) {
          besttime = -1;
      }
+@@ -8534,6 +8544,13 @@ void menu_init(void)
+         }
+     }
+ 
++#ifdef GE_RANDOMIZER
++    if (randoMenuListUpdate(current_menu))
++    {
++        return;   /* the item list is open: the menu underneath doesn't get this frame's buttons */
++    }
++#endif
++
+     switch(current_menu) {
+         case MENU_LEGAL_SCREEN:           interface_menu00_legalscreen();           break;
+         case MENU_SWITCH_SCREENS:         interface_menu17_switchscreens();         break;
+@@ -8665,6 +8682,10 @@ Gfx * menu_jump_constructor_handler(Gfx *DL)
+             DL = constructor_menu19_spectrum(DL);
+     }
+ 
++#ifdef GE_RANDOMIZER
++    DL = randoMenuListRender(DL, current_menu);   /* the item list, over the menu */
++#endif
++
+     return DL;
+ }
+ 
 diff --git a/src/game/gun.c b/src/game/gun.c
 index 79e69c8a..642cfa11 100644
 --- a/src/game/gun.c
