@@ -28,7 +28,7 @@ BASE_NAME = "ge007-rando-base.z64"
 
 # Default game settings (the watch's options), used by every save the player
 # hasn't changed. "GEDF", u16 options, u8 music volume, u8 sound volume
-# (both always full).
+# (both always full), u8 flags (0x01: show the run timer).
 DEFAULTS_ROM = 0xFFC000   # rando.c RANDO_DEFAULTS_ROM
 CONTROL_STYLES = ["1.1 Honey", "1.2 Solitaire", "1.3 Kissy", "1.4 Goodnight",
                   "2.1 Plenty", "2.2 Galore", "2.3 Domino", "2.4 Goodhead"]
@@ -52,7 +52,8 @@ def defaults_block(d=None):
     opts |= 0x0020 if d["ammo"] else 0
     opts |= {"Wide": 0x0040, "Cinema": 0x0800}.get(d["screen"], 0)
     opts |= 0x0080 if d["ratio_16_9"] else 0
-    return b"GEDF" + opts.to_bytes(2, "big") + b"\xff\xff"
+    flags = 0x01 if d.get("timer", True) else 0   # the launcher's "Display seed timer in game"
+    return b"GEDF" + opts.to_bytes(2, "big") + b"\xff\xff" + bytes([flags])
 
 
 def find_base(root):

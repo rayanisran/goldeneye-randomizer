@@ -124,6 +124,9 @@ void *randoDefaultSettings(void *save, void *scratch);
  * frame's buttons; Render draws it over the menu. */
 s32  randoMenuListUpdate(s32 menu);
 Gfx *randoMenuListRender(Gfx *gdl, s32 menu);
+/* N64 lv.c, last thing in a frame: the run timer, top-left, when the
+ * launcher's "Display seed timer in game" was on for this ROM. */
+Gfx *randoTimerRender(Gfx *gdl);
 #endif
 
 /* propobj.c ammo_collected_from_weapon: guns dropped by guards give 5 rounds. */

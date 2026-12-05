@@ -12,6 +12,23 @@ Downloads are on the [releases page](https://github.com/rayanisran/goldeneye-ran
 - **r6.1, r6.2, …** Hotfixes. They keep every race code and save working, so
   r6.1 can race r6.
 
+## r6.5 (not released yet)
+
+Race codes and saves are the same as r6: r6.5 races every r6 release.
+
+N64 ROM changes need a fresh base ROM: run `randomizer/n64/build_base.sh`
+again, then make the ROM with *Save Seed as ROM*.
+
+- **New (N64):** the run timer, top-left on the menus and in levels, like on
+  PC: white while the run goes, green once Cradle is beaten. It follows the
+  launcher's *Display seed timer in game*, written into the ROM by *Save Seed
+  as ROM*.
+- **New (PC):** the menus show "I or L/R: Items found" in the bottom-right
+  corner, and the list's own hints name the keyboard and mouse: I closes it,
+  a click turns the page, a right-click goes back.
+- **Docs:** *START HERE.txt* explains the items list; the README's N64
+  section is up to date.
+
 ## [r6.4](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r6.4) (2026-12-05)
 
 Race codes and saves are the same as r6: r6.4 races r6, r6.1, r6.2 and r6.3.

@@ -750,8 +750,8 @@ class Launcher(tk.Tk):
         self.update()
         try:
             res = gen.generate(seed, settings, self.world)
-            Path(out).write_bytes(n64rom.patch(base.read_bytes(), gen.to_seedfile(res).pack(),
-                                               defaults=self.load_prefs().get("n64_settings")))
+            n64 = dict(self.load_prefs().get("n64_settings") or {}, timer=self.show_timer.get())
+            Path(out).write_bytes(n64rom.patch(base.read_bytes(), gen.to_seedfile(res).pack(), defaults=n64))
         except (gen.GenerationError, ValueError, OSError) as e:
             messagebox.showerror(APP_TITLE, f"Could not make the N64 ROM: {e}")
             return

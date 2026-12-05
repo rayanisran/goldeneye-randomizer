@@ -118,8 +118,8 @@ deaths. It opens by itself when you close the game after beating Cradle.
   appears in Bond's watch inventory.
 - **Found-items list:** on the menus, press **I** (keyboard) or **L / R**
   (controller) to show every item found so far, clearances and code letters
-  included (body armor and guns aren't listed). Press again for the next
-  page.
+  included (body armor and guns aren't listed). **A**, **Z** or a click: next
+  page; **B** or a right-click: previous page; **I**, **L** or **R**: close.
 - The level select only lets you start levels the seed has opened. A
   clearance you find opens its level there straight away.
 - Best times on the mission status screen belong to the seed: a new seed
@@ -153,17 +153,20 @@ The randomizer also builds as a real N64 ROM, for a flashcart or an emulator.
 It is the original game built from the decompilation with the randomizer
 compiled in, so it plays like the cartridge.
 
-> **Untested on real hardware so far.** In Mupen64Plus every level of several
-> seeds loads with the randomizer's items and runs, on Agent and 00 Agent.
-> Picking items up, finishing levels, the menus and Cradle haven't been
+> Played on a real N64 with a flashcart since r6.2. Cradle hasn't been
 > played through on the N64 yet.
 
 - **Needs an Expansion Pak.** The randomizer's items and their models don't
   fit in the stock 4 MB; with the Pak the level heap moves to its extra 4 MB.
 - **Save type: 16K EEPROM.** The ROM header asks for it, and EverDrive OS 3.x
   (X7, X5, X3, V3), SummerCart64, Mupen64Plus and ares pick it up. On an
-  EverDrive 2.5 or in Project64, set the save type to EEPROM 16K by hand. Without
-  it the game says "No 16K EEPROM: progress won't save".
+  EverDrive 2.5 or in Project64, set the save type to EEPROM 16K by hand.
+  Without it everything works, but progress only lasts until you switch off.
+- **Found-items list:** on the menus (mode, mission, difficulty and briefing
+  screens), press **L** or **R**. **A** or **Z**: next page, **B**: previous
+  page, **L** or **R**: close.
+- **N64 Controller Settings...** in the launcher sets the options every save
+  starts with (control style, screen, look up/down, auto-aim, sight, ammo).
 - Items don't glow on the N64 (that setting is switched off in the ROM); the
   other settings carry over.
 
@@ -174,7 +177,7 @@ build-essential python3 git curl`). Once, the base ROM from your own ROM:
 bash randomizer/n64/build_base.sh ge007.ntsc-final.z64      # -> randomizer/n64/build/ge007-rando-base.z64
 ```
 
-Then a ROM per seed: in the launcher, **N64 ROM...** under *Current seed*
+Then a ROM per seed: in the launcher, **Save Seed as ROM** under *Current seed*
 saves the current seed as a `.z64` (it finds the base ROM in
 `randomizer/n64/build/`, or asks for it). Or from the command line (any OS;
 same settings flags as the generator, defaults original locations, satellite
@@ -338,9 +341,8 @@ To just play from source on Linux, steps 1 and 3 (without PyInstaller) plus
 
 ## Roadmap
 
-- **N64 ROM / patch:** seed stored in the ROM, saves in EEPROM, N64 versions
-  of the glow and the item list, and a `.bps` patch so each player applies it
-  to their own ROM.
+- **N64 ROM / patch:** an N64 version of the glow, and a `.bps` patch so each
+  player applies it to their own ROM.
 - **Linux release** built and tested.
 - **Perfect Dark** randomizer, on the same approach.
 

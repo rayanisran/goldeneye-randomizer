@@ -3422,6 +3422,17 @@ static int randoListWanted(void)
     return s_randoList;
 }
 
+/* The menus' reminder that the list exists ("I or L/R: Items found"), on the
+ * screens where a player picks what to play, while a seed is loaded. */
+static int randoItemsHintWanted(void)
+{
+    const char *probe[1];
+    if (randoMenuItemNames(probe, 0) < 0) return 0;   /* no seed, or in a level */
+    return current_menu == MENU_FILE_SELECT || current_menu == MENU_MODE_SELECT
+        || current_menu == MENU_MISSION_SELECT || current_menu == MENU_DIFFICULTY
+        || current_menu == MENU_BRIEFING;
+}
+
 static Gfx *randoListEmit(Gfx *gdl, s32 W, s32 H)
 {
     enum { MAXN = 128 };
@@ -3477,12 +3488,12 @@ static Gfx *randoListEmit(Gfx *gdl, s32 W, s32 H)
         gdl = drawBody(gdl, x0 + 8 + (i / rows) * colW, top + (i % rows) * lineH, names[first + i], 0xf0f0f0ff);
     }
     if (s_randoPages > 1) {
-        snprintf(title, sizeof(title), "PAGE %d/%d   R: Close", page, s_randoPages);
+        snprintf(title, sizeof(title), "PAGE %d/%d   L/R/I: Close", page, s_randoPages);
     } else {
-        snprintf(title, sizeof(title), "R: Close");
+        snprintf(title, sizeof(title), "L/R/I: Close");
     }
     gdl = drawBodyR(gdl, x1 - 8, y0 + 4, title, 0x909090ff);
-    gdl = drawBodyR(gdl, x1 - 8, y1 - 4 - lineH, "(A/Z: Next Page, B: Previous Page)", 0x909090ff);
+    gdl = drawBodyR(gdl, x1 - 8, y1 - 4 - lineH, "(A/Z/Click: Next Page, B/Right-click: Previous Page)", 0x909090ff);
     return gdl;
 }
 #endif
@@ -3525,10 +3536,11 @@ static Gfx *overlayEmitLocked(void)
         int list = randoListWanted();
         char runtxt[24];
         int runt = list ? 0 : randoTimerWanted(runtxt, sizeof(runtxt));
+        int hint = list ? 0 : randoItemsHintWanted();
 #else
-        int list = 0, runt = 0;
+        int list = 0, runt = 0, hint = 0;
 #endif
-        if (!fps && !list && !runt) {
+        if (!fps && !list && !runt && !hint) {
             return NULL;   /* nothing appended -> golden dumps byte-identical */
         }
         /* D213: FPS-only mini DL (top-right), panel closed. */
@@ -3550,6 +3562,11 @@ static Gfx *overlayEmitLocked(void)
         if (runt) {
             fgdl = randoTimerEmit(fgdl, runtxt, runt);
         }
+        if (hint) {
+            fgdl = drawBodyR(fgdl, fw - 8, fh - 15, "I or L/R: Items found", 0xb0b0b0ff);
+        }
+#else
+        (void)hint;
 #endif
         if (fps) {
             fgdl = drawTextR(fgdl, fw - 6, 6, s_fpsText, 0x40ff60ff);

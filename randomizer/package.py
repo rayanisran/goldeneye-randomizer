@@ -34,6 +34,8 @@ START_HERE = """GoldenEye Randomizer
    The very first launch takes a little longer: the game builds its files
    from your ROM once.
 
+Items found so far: on the menus, press I (keyboard) or L / R (controller).
+
 Racing: one player generates, presses "Copy race code" and sends the code.
 The other pastes it under "Race". Both should see the same check words
 before you start; if they differ, you are not on the same seed.

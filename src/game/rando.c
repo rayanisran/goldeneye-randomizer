@@ -2474,6 +2474,7 @@ static struct
     s32 loaded;
     u16 options;
     u8 music, sfx;
+    u8 timer;       /* flags byte 0x01: show the run timer */
 } s_defaults;
 #define RANDO_EEP_BLOCK  64
 #define RANDO_EEP_16K    2          /* osEepromProbe: EEPROM_TYPE_16K */
@@ -2552,7 +2553,7 @@ void randoBootTokens(void)
      * -rlog, at RANDO_TOKEN_ROM) are added after them. Empty on normal ROMs. */
     static char rom[640];
     static char str[64 + 640];
-    u8 d[8];
+    u8 d[9];
     s32 i, n;
 
     /* the launcher's default settings (every ROM it makes has them) */
@@ -2563,6 +2564,7 @@ void randoBootTokens(void)
         s_defaults.options = (d[4] << 8) | d[5];
         s_defaults.music = d[6];
         s_defaults.sfx = d[7];
+        s_defaults.timer = d[8] & 0x01;   /* 0 in ROMs made before r6.5 */
     }
 
     romRead((u8 *)rom, RANDO_TOKEN_ROM, sizeof(rom));
@@ -2789,6 +2791,74 @@ Gfx *randoMenuListRender(Gfx *gdl, s32 menu)
         gdl = listText(gdl, LIST_X0 + 8, LIST_Y1 - LIST_LINE - 4, "L/R: Close", 0xA0A0A0FF);
     }
     return gdl;
+}
+
+/* ------------------------------------------------------------ N64 run timer
+ *
+ * The PC overlay's timer (randoRunTimer), for the cartridge: top-left on the
+ * menus and in levels, white while the run goes, green once Cradle is beaten. */
+static void timerDigits(char *buf, u32 v, s32 width)
+{
+    char tmp[12];
+    s32 n = 0;
+
+    do
+    {
+        tmp[n++] = '0' + v % 10;
+        v /= 10;
+    } while (v > 0 && n < 11);
+    while (n < width)
+    {
+        tmp[n++] = '0';
+    }
+    buf += strlen(buf);
+    while (n > 0)
+    {
+        *buf++ = tmp[--n];
+    }
+    *buf = '\0';
+}
+
+Gfx *randoTimerRender(Gfx *gdl)
+{
+    static char text[24];
+    u32 ms, h, m, sec;
+    u32 ink;
+    s32 x, y;
+
+    if (!s_defaults.timer || s_listPage != 0 || !randoActive() || !(s_save.runflags & RUN_STARTED)
+        || (s_save.runflags & RUN_NOTIMER))
+    {
+        return gdl;
+    }
+    timerFold();
+    ms = s_save.runms;
+    h = ms / 3600000u;
+    m = ms / 60000u % 60u;
+    sec = ms / 1000u % 60u;
+    text[0] = '\0';
+    if (h)
+    {
+        timerDigits(text, h, 1);
+        strcat(text, ":");
+        timerDigits(text, m, 2);
+    }
+    else
+    {
+        timerDigits(text, m, 1);
+    }
+    strcat(text, ":");
+    timerDigits(text, sec, 2);
+    strcat(text, ".");
+    timerDigits(text, ms / 100u % 10u, 1);
+
+    ink = (s_save.runflags & RUN_FINISHED) ? 0x40FF60FF : 0xF4F4F4FF;
+    x = viGetX() / 16;
+    y = viGetY() / 16;
+    gdl = microcode_constructor(gdl);
+    gdl = listText(gdl, x + 1, y + 1, text, 0x000000D0);   /* shadow: readable on snow and sky */
+    gdl = listText(gdl, x - 1, y, text, 0x000000D0);
+    return listText(gdl, x, y, text, ink);
 }
 
 static s32 eepReady(void)
