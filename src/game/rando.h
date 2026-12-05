@@ -113,6 +113,7 @@ void randoBootTokens(void);
 /* N64 boss.c, after the heap is split into pools: with an Expansion Pak the
  * level heap moves to its extra 4 MB. */
 void randoUseExpansionPak(void);
+s32  randoTexturePoolBytes(s32 bytes);
 /* N64 file2.c fileLoadSettingsForFolder: a save still on the game's default
  * settings gets the launcher's N64 settings instead (written into the ROM by
  * n64rom.py); `scratch` (a save_data) holds the result. Returns the save to

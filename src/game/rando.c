@@ -63,6 +63,7 @@ int bondinvHasInvItem(ITEM_IDS item);                      /* bondinv.c, not in 
 bool bondinvHasDualWeapon(ITEM_IDS right, ITEM_IDS left);  /* bondinv.c, not in bondinv.h */
 void add_ammo_to_inventory(AMMOTYPE ammotype, int amount, int doplaysound, int dodisplaytext); /* propobj.c */
 s32 get_ammo_type_for_weapon(ITEM_IDS weapon);                                               /* gunfire.c */
+ITEM_IDS get_next_weapon_in_cycle_for_hand(GUNHAND hand, s32 direction);                     /* gun.c */
 
 /* Progress log: every run appends to $S/rando/log-<seed>.txt (level entries
  * and exits, pickups, deaths, unlocks) so a stuck run can be diagnosed from
@@ -265,7 +266,8 @@ s32 g_randoSilentPickup;
 static s32 s_snapValid;
 static u32 s_snapWeapons[RANDO_ITEM_SLOTS / 32];
 static u32 s_snapDuals[RANDO_ITEM_SLOTS / 32];
-static s8  s_snapEquipped[2];
+static s8  s_held[2];                 /* right, left: the guns in hand the last time Bond was in control */
+static s32 s_heldValid;
 static s32 s_snapAmmo[RANDO_AMMO_SLOTS];
 static f32 s_snapHealth, s_snapArmour;
 static s32 s_tickCount;
@@ -1038,6 +1040,7 @@ void randoPatchSetup(s32 stageId)
     s_mirror = FALSE;
     s_completed = FALSE;
     s_snapValid = FALSE;
+    s_heldValid = FALSE;
     s_tickCount = 0;
     s_propBase = s_propEnd = NULL;
     s_dropFollower = NULL;
@@ -1733,8 +1736,6 @@ static void snapshot(void)
             bitSet(s_snapDuals, i);
         }
     }
-    s_snapEquipped[0] = getCurrentPlayerWeaponId(GUNRIGHT);
-    s_snapEquipped[1] = getCurrentPlayerWeaponId(GUNLEFT);
     for (i = 0; i < RANDO_AMMO_SLOTS; i++)
     {
         s_snapAmmo[i] = carriedAmmo(i) ? currentPlayerGetAmmoCount(i) : 0;
@@ -1742,6 +1743,59 @@ static void snapshot(void)
     s_snapHealth = g_CurrentPlayer->bondhealth;
     s_snapArmour = g_CurrentPlayer->bondarmour;
     s_snapValid = TRUE;
+}
+
+static s32 emptyGun(s32 hand, s32 item)
+{
+    return item != ITEM_UNARMED && get_ammo_type_for_weapon(item) != 0
+        && get_ammo_in_hands_magazine(hand) <= 0 && get_ammo_count_for_weapon(item) <= 0;
+}
+
+/* The guns in hand while Bond is in control, every frame: this is what the
+ * next level starts with. Not while dead (the game lowers the gun to
+ * unarmed), not after the level is complete or in a cutscene (Archives' exit
+ * puts a PP7 in hand), not in the tank, not holding a gadget (the gun from
+ * before it is kept). Mid-switch counts as the gun being switched to. */
+static void trackHeld(void)
+{
+    s32 right, left;
+
+    if (g_CurrentPlayer->bonddead || s_completed || g_CameraMode != CAMERAMODE_FP || g_PlayerIsInTank)
+    {
+        return;
+    }
+    right = get_next_weapon_in_cycle_for_hand(GUNRIGHT, 0);
+    left = get_next_weapon_in_cycle_for_hand(GUNLEFT, 0);
+    if (right < ITEM_UNARMED || right >= ITEM_BOMBCASE || left < ITEM_UNARMED || left >= ITEM_BOMBCASE)
+    {
+        return;
+    }
+    if (emptyGun(GUNRIGHT, right) && (left == ITEM_UNARMED || emptyGun(GUNLEFT, left)))
+    {
+        /* Out of ammo with the trigger still held: the game switches on the
+         * next pull, so keep the gun it would switch to
+         * (autoadvance_on_deplete_all_ammo, without starting the switch). */
+        s32 nr = right, nl = left;
+
+        if (right == ITEM_REMOTEMINE && bondinvItemAvailable(ITEM_TRIGGER))
+        {
+            right = ITEM_TRIGGER;
+            left = ITEM_UNARMED;
+        }
+        else
+        {
+            bondinvCycleForward(&right, &left, TRUE);
+            if (right < nr || (right == nr && nl >= left))
+            {
+                right = nr;
+                left = nl;
+                bondinvCycleBackward(&right, &left, TRUE);
+            }
+        }
+    }
+    s_held[0] = (s8)right;
+    s_held[1] = (s8)left;
+    s_heldValid = TRUE;
 }
 
 static void commit(s32 withhealth);
@@ -1861,6 +1915,7 @@ void randoTick(void)
             }
         }
     }
+    trackHeld();
     if ((s_tickCount++ % 15) != 0)
     {
         return;
@@ -1895,8 +1950,11 @@ static void commit(s32 withhealth)
         s_save.duals[i] |= s_snapDuals[i];
     }
     memcpy(s_save.ammo, s_snapAmmo, sizeof(s_save.ammo));
-    s_save.equipped[0] = s_snapEquipped[0];
-    s_save.equipped[1] = s_snapEquipped[1];
+    if (s_heldValid)
+    {
+        s_save.equipped[0] = s_held[0];
+        s_save.equipped[1] = s_held[1];
+    }
 
     if (withhealth)
     {
@@ -1932,6 +1990,7 @@ void randoStageLoad(s32 stage)
     s_died = FALSE;
     s_ntracked = 0;
     s_snapValid = FALSE;
+    s_heldValid = FALSE;
 }
 
 s32 randoStageCompleted(s32 levelid)
@@ -2452,6 +2511,20 @@ static s32 randoIoLoadSeed(u8 *buf, s32 max)
     return max;
 }
 
+static s32 s_expansionHeap;   /* the level heap is in the Expansion Pak */
+
+/* Each level's texture pool (boss.c's -mt) is sized for the original game.
+ * The items the randomizer adds bring their own textures, and once the pool
+ * is full the game points whatever loads next at the start of the pool
+ * (texLoad): the sky on Surface 1, Streets and Depot, an ammo icon on the HUD
+ * drawn from garbage. With the Expansion Pak the level heap has room to spare. */
+#define RANDO_EXTRA_TEXTURES (512 * 1024)
+
+s32 randoTexturePoolBytes(s32 bytes)
+{
+    return s_expansionHeap ? bytes + RANDO_EXTRA_TEXTURES : bytes;
+}
+
 void randoUseExpansionPak(void)
 {
     /* The randomizer's data and each level's added items and their models
@@ -2465,6 +2538,7 @@ void randoUseExpansionPak(void)
     {
         return;
     }
+    s_expansionHeap = TRUE;
     g_mempPools[MEMPOOL_PERMANENT].start = g_mempPools[MEMPOOL_STAGE].start;
     g_mempPools[MEMPOOL_STAGE].start = (u8 *)0x80400000;
     g_mempPools[MEMPOOL_STAGE].pos = (u8 *)0x80400000;

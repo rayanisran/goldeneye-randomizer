@@ -12,6 +12,29 @@ Downloads are on the [releases page](https://github.com/rayanisran/goldeneye-ran
 - **r6.1, r6.2, …** Hotfixes. They keep every race code and save working, so
   r6.1 can race r6.
 
+## [r6.4](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r6.4) (2026-12-05)
+
+Race codes and saves are the same as r6: r6.4 races r6, r6.1, r6.2 and r6.3.
+
+N64 ROM changes need a fresh base ROM: run `randomizer/n64/build_base.sh`
+again, then make the ROM with *Save Seed as ROM*.
+
+- **Fixed:** after dying, the next level started with no gun out. When Bond
+  dies the game puts his gun away, and the randomizer kept saving the gun in
+  hand during the death screen. It now keeps the gun from the last moment
+  you were in control, also when a level ends mid-switch or in a cutscene
+  (Archives' exit no longer leaves a PP7 in hand). Out of ammo with the
+  trigger held, it keeps the gun the game would switch to next.
+- **Fixed (N64):** the sky on Surface 1, Streets and Depot, and sometimes the
+  ammo icon on the HUD, drew as garbage. Each level's texture memory is sized
+  for the original game, and the items the randomizer adds filled it; the game
+  then draws whatever loads next from the start of the pool. With an
+  Expansion Pak every level now gets 512 KB more texture memory.
+- **Fixed (N64):** License to Kill and Dead License to Kill seeds showed no
+  missions on the mission menu, and going back and forth between menus
+  crashed. The difficulty screen now shows the seed's mode only, and the 007
+  screen shows the seed's fixed settings, locked, like on PC.
+
 ## [r6.3](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r6.3) (2026-11-30, Linux)
 
 Race codes and saves are the same as r6: r6.3 races r6, r6.1 and r6.2.
