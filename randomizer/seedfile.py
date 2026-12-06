@@ -57,6 +57,7 @@ class Seed:
     armor_respawn: bool = False         # body armor already picked up comes back on every entry
     jp_armor: bool = False              # every body armor on every difficulty (Japanese version)
     jp_autoaim: bool = False            # the Japanese version's wider auto-aim
+    keep_ammo: bool = False             # ammo used in a level comes back if it isn't beaten
     bonus_parent: tuple = (NO_LEVEL, NO_LEVEL)
     start_pads: list = field(default_factory=lambda: [0] * LEVELS)
     items: list = field(default_factory=list)
@@ -90,5 +91,6 @@ class Seed:
         for lvl in self.mirror_levels:
             mmask |= 1 << lvl
         tail += struct.pack("<I", mmask)   # mirrored levels (options bit 128)
-        tail += struct.pack("<B", (1 if self.armor_respawn else 0) | (2 if self.jp_armor else 0) | (4 if self.jp_autoaim else 0))   # OPT2_*
+        tail += struct.pack("<B", (1 if self.armor_respawn else 0) | (2 if self.jp_armor else 0) | (4 if self.jp_autoaim else 0)
+                            | (8 if self.keep_ammo else 0))   # OPT2_*
         return head + body + tail

@@ -418,6 +418,7 @@ class Launcher(tk.Tk):
         self.armor_respawn = tk.BooleanVar(value=False)
         self.jp_armor = tk.BooleanVar(value=False)
         self.jp_autoaim = tk.BooleanVar(value=False)
+        self.keep_ammo = tk.BooleanVar(value=False)
         self.show_timer = tk.BooleanVar(value=self.load_prefs().get("show_timer", True))
         self.show_timer.trace_add("write", lambda *_: self.save_prefs(show_timer=self.show_timer.get()))
         self.new_locks = tk.IntVar(value=0)
@@ -493,9 +494,11 @@ class Launcher(tk.Tk):
         box.grid(row=3, column=0, **gap)
         ttk.Checkbutton(box, text="Body armors respawn when you re-enter a level", variable=self.armor_respawn).grid(
             row=0, column=0, sticky="w", padx=8)
-        ttk.Checkbutton(box, text="Use JP BAs", variable=self.jp_armor).grid(row=1, column=0, sticky="w", padx=8)
+        ttk.Checkbutton(box, text="Restart a level with the ammo you entered with", variable=self.keep_ammo).grid(
+            row=1, column=0, sticky="w", padx=8)
+        ttk.Checkbutton(box, text="Use JP BAs", variable=self.jp_armor).grid(row=2, column=0, sticky="w", padx=8)
         ttk.Checkbutton(box, text="Use JP auto-aim", variable=self.jp_autoaim).grid(
-            row=2, column=0, sticky="w", padx=8, pady=(0, 4))
+            row=3, column=0, sticky="w", padx=8, pady=(0, 4))
 
         box = ttk.LabelFrame(right, text="Goal and locks")
         box.grid(row=0, column=0, **gap)
@@ -700,7 +703,7 @@ class Launcher(tk.Tk):
                             self.containers.get(), self.handover.get(), int(self.new_locks.get()),
                             self.glow_items.get(), self.carriers.get(), self.placement.get(), self.goal.get(), self.mirror.get(),
                             self.ammo_drop(), self.armor_respawn.get(), self.jp_armor.get(),
-                            self.jp_autoaim.get())
+                            self.jp_autoaim.get(), self.keep_ammo.get())
 
     def ammo_drop(self):
         """The typed ammo amount, kept within the range the game takes."""

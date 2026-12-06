@@ -76,7 +76,8 @@ No ROM and no game data are included. You need your own *GoldenEye 007*
 - **Items stay found.** An item counts the moment you pick it up, even if
   you then die or quit the level, so you can go in for one check and leave.
 - **No resupply:** ammo and gadget charges are yours to manage. Mines and
-  grenades you use up can be farmed back from guards.
+  grenades you use up can be farmed back from guards. The *Restart a level
+  with the ammo you entered with* handicap gives them back if you die.
 - **Progress is saved per seed.** You can switch seeds and come back to one
   later.
 
@@ -97,6 +98,7 @@ All settings are in the launcher and are part of the race code.
 | **Include Aztec and Egyptian** | on / off | Adds the two bonus levels (and their items) to the run. |
 | **Hide items inside crates and barrels (boxsanity)** | on / off | Crates and barrels can hold items too. Shoot them open. |
 | **Rounds in a gun a guard drops** | 1-30 (default 5) | Ammo in a gun picked up from a guard, the same on every difficulty. Guns lying in the level keep their usual amount. |
+| **Handicaps: Restart a level with the ammo you entered with** | on / off (default off) | Die in a level or quit it, and you get back the ammo, mines and grenades you used there, so spending Control's mines and dying doesn't end the run. Ammo that came with items you found on that visit is kept too. Once you beat the level, what you used is gone. |
 | **Handicaps: Use JP BAs** | on / off (default off) | The Japanese release loads every body armor in a level on every difficulty (the level files are the same; its code skips the difficulty check for armor): 50 on every difficulty instead of 50 / 34 / 19 on Agent / Secret Agent / 00 Agent. This does the same on any difficulty. |
 | **Handicaps: Use JP auto-aim** | on / off (default off) | The Japanese release's auto-aim locks on from further to the side on the harder difficulties: lock-on window x1.1 on Secret Agent (US x0.75) and x0.75 on 00 Agent (US x0.2). Agent and 007 are the same in both. |
 | **Handicaps: Body armors respawn when you re-enter a level** | on / off (default off) | Body armor you already picked up lies in the same place again every time you enter that level (guns don't). Health still never comes back on its own, so this is the way to make long runs, and 00 Agent with its scarce armor, more forgiving. |

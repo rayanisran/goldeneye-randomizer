@@ -123,6 +123,7 @@ static const char *s_diffNames[] = { "Agent", "Secret Agent", "00 Agent", "LTK",
 #define DROP_AMMO_DEFAULT  5      /* rounds in a gun a guard drops, when the seed doesn't say */
 
 /* more option bits (the u8 after the mirror mask) */
+#define OPT2_KEEP_AMMO     0x08   /* a level left without beating it gives back the ammo used there */
 #define OPT2_ARMOR_RESPAWN 0x01   /* body armor already picked up is back on every entry */
 #define OPT2_JP_AUTOAIM    0x04   /* the Japanese version's wider auto-aim (lv.c) */
 #define OPT2_JP_ARMOR      0x02   /* the Japanese version's rule: body armor on every difficulty (the
@@ -270,6 +271,15 @@ static u32 s_snapDuals[RANDO_ITEM_SLOTS / 32];
 static s8  s_held[2];                 /* right, left: the guns in hand the last time Bond was in control */
 static s32 s_heldValid;
 static s32 s_snapAmmo[RANDO_AMMO_SLOTS];
+
+/* OPT2_KEEP_AMMO: until the level is beaten, the save never holds less ammo
+ * than s_entryAmmo: what Bond came in with, plus what came with the items
+ * found on this visit (they are gone for good, so dying after using up mines
+ * found here would lose them). Ammo from guards and crates isn't added: it is
+ * there again next time. */
+static s32 s_entryAmmo[RANDO_AMMO_SLOTS];
+static s32 s_foundAmmoFrom[RANDO_AMMO_SLOTS];   /* held just before this frame's finds */
+static s32 s_foundAmmo;                         /* an item was found this frame */
 static f32 s_snapHealth, s_snapArmour;
 static s32 s_tickCount;
 
@@ -794,6 +804,10 @@ static void randoLoad(void)
         {
             RANDOLOG("    Japanese version auto-aim\n");
         }
+        if (s_seed.options2 & OPT2_KEEP_AMMO)
+        {
+            RANDOLOG("    ammo used in a level comes back if it isn't beaten\n");
+        }
     }
 }
 
@@ -804,6 +818,44 @@ s32 randoActive(void)
         randoLoad();
     }
     return s_seed.loaded;
+}
+
+/* An item is being found for the first time: what it gives counts as ammo Bond
+ * came in with. The ammo comes from the game's own pickup or from the item's
+ * record, after this, so foundAmmoTick counts it on the next frame. */
+static void foundAmmoStart(void)
+{
+    s32 i;
+
+    if (s_foundAmmo)
+    {
+        return;   /* a second find in the same frame: counted together */
+    }
+    for (i = 0; i < RANDO_AMMO_SLOTS; i++)
+    {
+        s_foundAmmoFrom[i] = carriedAmmo(i) ? currentPlayerGetAmmoCount(i) : 0;
+    }
+    s_foundAmmo = TRUE;
+}
+
+static void foundAmmoTick(void)
+{
+    s32 i;
+
+    if (!s_foundAmmo)
+    {
+        return;
+    }
+    s_foundAmmo = FALSE;
+    for (i = 0; i < RANDO_AMMO_SLOTS; i++)
+    {
+        s32 gained = carriedAmmo(i) ? currentPlayerGetAmmoCount(i) - s_foundAmmoFrom[i] : 0;
+
+        if (gained > 0)
+        {
+            s_entryAmmo[i] += gained;
+        }
+    }
 }
 
 /* ------------------------------------------------------------ level load */
@@ -1317,6 +1369,8 @@ void randoApplyLoadout(s32 *startright, s32 *startleft, s32 *setstarting)
         bondinvAddInvItem(ITEM_TRIGGER);
     }
 
+    memcpy(s_entryAmmo, s_save.ammo, sizeof(s_entryAmmo));
+    s_foundAmmo = FALSE;
     for (i = 1; i < RANDO_AMMO_SLOTS; i++)
     {
         if (carriedAmmo(i) && s_save.ammo[i] > 0)
@@ -1633,6 +1687,7 @@ char *randoOnPickup(ObjectRecord *obj)
                  * (armor comes back with OPT2_ARMOR_RESPAWN: see itemTaken) */
                 if (!itemFound(s_tracked[i].item))
                 {
+                    foundAmmoStart();
                     bitSet(s_save.found, s_tracked[i].item);
                     saveNow();
                     RANDOLOG("    picked up #%d on %s (%s%.2f)\n", s_tracked[i].item, s_levelNames[s_level],
@@ -1665,6 +1720,7 @@ char *randoOnPickup(ObjectRecord *obj)
 
             if (!itemFound(s_tracked[i].item))
             {
+                foundAmmoStart();
                 bitSet(s_save.found, s_tracked[i].item);
                 if (it->kind == KIND_INVENTORY && it->weaponnum > 0 && it->weaponnum < RANDO_ITEM_SLOTS)
                 {
@@ -1896,6 +1952,7 @@ void randoTick(void)
         s_died = TRUE;
         RANDOLOG("    DIED on %s\n", s_levelNames[s_level]);
     }
+    foundAmmoTick();
     runStart();   /* (normally done when the level began loading: test ROMs boot straight in) */
     cradleEndCheck();
 #ifndef PORT
@@ -2023,6 +2080,16 @@ static void commit(s32 withhealth)
         s_save.duals[i] |= s_snapDuals[i];
     }
     memcpy(s_save.ammo, s_snapAmmo, sizeof(s_save.ammo));
+    if ((s_seed.options2 & OPT2_KEEP_AMMO) && !s_completed)
+    {
+        for (i = 0; i < RANDO_AMMO_SLOTS; i++)
+        {
+            if (s_save.ammo[i] < s_entryAmmo[i])
+            {
+                s_save.ammo[i] = s_entryAmmo[i];
+            }
+        }
+    }
     if (s_heldValid)
     {
         s_save.equipped[0] = s_held[0];

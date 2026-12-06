@@ -12,6 +12,20 @@ Downloads are on the [releases page](https://github.com/rayanisran/goldeneye-ran
 - **r6.1, r6.2, …** Hotfixes. They keep every race code and save working, so
   r6.1 can race r6.
 
+## [r6.6](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r6.6) (2026-12-06)
+
+Race codes and saves are the same as r6: r6.6 races every r6 release, except
+codes with the new handicap on, which need r6.6.
+
+N64 ROM changes need a fresh base ROM: run `randomizer/n64/build_base.sh`
+again, then make the ROM with *Save Seed as ROM*.
+
+- **New handicap:** *Restart a level with the ammo you entered with* (off by
+  default, part of the race code). Die in a level or quit it, and the ammo,
+  mines and grenades you used there come back, so using up Control's mines and
+  then dying no longer ends the run. Ammo that came with items found on that
+  visit is kept too. Beating the level makes it final.
+
 ## [r6.5](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r6.5) (2026-12-06)
 
 Race codes and saves are the same as r6: r6.5 races every r6 release.
