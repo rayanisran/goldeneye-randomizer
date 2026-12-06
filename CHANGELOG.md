@@ -49,6 +49,12 @@ again, then make the ROM with *Save Seed as ROM*.
   the item the seed put on him (never the safe key itself), and only its name
   is shown now. Killed, he drops it instead, and picking it up showed its name
   and then the game's "Picked up a key." too; now only its name.
+- **Fixed (N64):** opening the item list on the mission screen (and the mode
+  screen) drew a white bar across it and past its right edge. While the list
+  was open, the screen underneath skipped its own update, and that update
+  rebuilds the folder's stage pictures every frame, the selected one in white;
+  the folder then drew them from memory the next frames had reused. The
+  screen now updates as usual with the controller ignored.
 - **Fixed:** on Statue, picking up the item dropped when Natalya's timer runs
   out also said "Picked up something." for the original flight recorder lying
   with it.

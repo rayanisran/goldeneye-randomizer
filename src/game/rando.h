@@ -122,8 +122,9 @@ void randoUseExpansionPak(void);
  * load the settings from. */
 void *randoDefaultSettings(void *save, void *scratch);
 /* N64 front.c: the item list on the menus (L/R, like the PC overlay's).
- * Update returns TRUE while it is open, so the menu underneath skips this
- * frame's buttons; Render draws it over the menu. */
+ * Update returns TRUE while it is open: the menu underneath still runs its
+ * frame, with the controllers reading idle (g_joyRandoMute, joy.c); Render
+ * draws it over the menu. */
 s32  randoMenuListUpdate(s32 menu);
 Gfx *randoMenuListRender(Gfx *gdl, s32 menu);
 /* N64 lv.c, last thing in a frame: the run timer, top-left, when the

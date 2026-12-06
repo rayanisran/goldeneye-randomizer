@@ -515,7 +515,7 @@ index 4be8d4d9..42ca76b7 100644
  extern ChrRecord *g_CurModelChr;
  
 diff --git a/src/game/front.c b/src/game/front.c
-index 0ac962f2..5196311b 100644
+index 0ac962f2..1c3968ad 100644
 --- a/src/game/front.c
 +++ b/src/game/front.c
 @@ -179,6 +179,9 @@ s32 mp_char_cur_select_player[MAX_PLAYER_COUNT];
@@ -741,21 +741,33 @@ index 0ac962f2..5196311b 100644
      if ((besttime == 0) || (!(besttime < 0x3FF))) {
          besttime = -1;
      }
-@@ -8534,6 +8629,13 @@ void menu_init(void)
+@@ -8534,6 +8629,15 @@ void menu_init(void)
          }
      }
  
 +#ifdef GE_RANDOMIZER
-+    if (randoMenuListUpdate(current_menu))
-+    {
-+        return;   /* the item list is open: the menu underneath doesn't get this frame's buttons */
-+    }
++    /* The item list is open: the menu underneath still runs its frame, with
++     * the controllers reading idle. Skipping it left the mission and mode
++     * screens' folder drawing from last frame's vertices and matrices (built
++     * here on the frame's memory, which is reused): a white bar across the
++     * list on the console. */
++    g_joyRandoMute = randoMenuListUpdate(current_menu);
 +#endif
 +
      switch(current_menu) {
          case MENU_LEGAL_SCREEN:           interface_menu00_legalscreen();           break;
          case MENU_SWITCH_SCREENS:         interface_menu17_switchscreens();         break;
-@@ -8665,6 +8767,10 @@ Gfx * menu_jump_constructor_handler(Gfx *DL)
+@@ -8583,6 +8687,9 @@ void menu_init(void)
+             }
+     }
+ 
++#ifdef GE_RANDOMIZER
++    g_joyRandoMute = FALSE;
++#endif
+ }
+ 
+ 
+@@ -8665,6 +8772,10 @@ Gfx * menu_jump_constructor_handler(Gfx *DL)
              DL = constructor_menu19_spectrum(DL);
      }
  
@@ -1082,6 +1094,115 @@ index 0ae7a3f4..e34c43b6 100644
          if (!(wep2->flags & PROPFLAG_CONCEAL_GUN))
          {
              if (!chr->weapons_held[hand])
+diff --git a/src/joy.c b/src/joy.c
+index 6f3df064..77c19e6a 100644
+--- a/src/joy.c
++++ b/src/joy.c
+@@ -39,6 +39,12 @@ struct contdata {
+  */
+ struct contdata g_ContData[CONTDATA_LEN];
+ 
++#ifdef GE_RANDOMIZER
++/* TRUE: every controller reads idle (rando.c's item list is open on the
++ * menus, front.c menu_init) */
++s32 g_joyRandoMute;
++#endif
++
+ #define CONT_INPUT_BUFFER_LEN                10
+ #define CONT_DISABLE_POLL_SEND_BUFFER_LEN     1
+ #define CONT_DISABLE_POLL_RECEIVE_BUFFER_LEN  1
+@@ -532,6 +538,12 @@ void joyPoll(void)
+ 
+ s8 joyGetStickX(s8 contpadnum)
+ {
++#ifdef GE_RANDOMIZER
++    if (g_joyRandoMute)
++    {
++        return 0;   /* the randomizer's item list has this frame's input */
++    }
++#endif
+     //this assert is on ALL stick functions below
+ #ifdef DEBUG
+     assert(contpadnum > 0); //j
+@@ -548,6 +560,12 @@ s8 joyGetStickX(s8 contpadnum)
+ //duplicate?
+ s8 joy7000C174(s8 contpadnum)
+ {
++#ifdef GE_RANDOMIZER
++    if (g_joyRandoMute)
++    {
++        return 0;   /* the randomizer's item list has this frame's input */
++    }
++#endif
+     if ((g_ContDataPtr->playbackcontcount < 0) && ((g_ConnectedControllers >> contpadnum & 1) == 0))
+     {
+         g_ContBadReadsStickX[contpadnum]++;
+@@ -559,6 +577,12 @@ s8 joy7000C174(s8 contpadnum)
+ 
+ s8 joyGetStickY(s8 contpadnum)
+ {
++#ifdef GE_RANDOMIZER
++    if (g_joyRandoMute)
++    {
++        return 0;   /* the randomizer's item list has this frame's input */
++    }
++#endif
+     if ((g_ContDataPtr->playbackcontcount < 0) && ((g_ConnectedControllers >> contpadnum & 1) == 0))
+     {
+         g_ContBadReadsStickY[contpadnum]++;
+@@ -570,6 +594,12 @@ s8 joyGetStickY(s8 contpadnum)
+ 
+ s8 joy7000C284(s8 contpadnum)
+ {
++#ifdef GE_RANDOMIZER
++    if (g_joyRandoMute)
++    {
++        return 0;   /* the randomizer's item list has this frame's input */
++    }
++#endif
+     if ((g_ContDataPtr->playbackcontcount < 0) && ((g_ConnectedControllers >> contpadnum & 1) == 0))
+     {
+         g_ContBadReadsStickY[contpadnum]++;
+@@ -581,6 +611,12 @@ s8 joy7000C284(s8 contpadnum)
+ 
+ u16 joyGetButtons(s8 contpadnum, u16 mask)
+ {
++#ifdef GE_RANDOMIZER
++    if (g_joyRandoMute)
++    {
++        return 0;   /* the randomizer's item list has this frame's input */
++    }
++#endif
+     if ((g_ContDataPtr->playbackcontcount < 0) && ((g_ConnectedControllers >> contpadnum & 1) == 0))
+     {
+         g_ContBadReadsButtons[contpadnum]++;
+@@ -592,6 +628,12 @@ u16 joyGetButtons(s8 contpadnum, u16 mask)
+ 
+ u16 joyGetButtonsPressedThisFrame(s8 contpadnum, u16 mask)
+ {
++#ifdef GE_RANDOMIZER
++    if (g_joyRandoMute)
++    {
++        return 0;   /* the randomizer's item list has this frame's input */
++    }
++#endif
+     if ((g_ContDataPtr->playbackcontcount < 0) && ((g_ConnectedControllers >> contpadnum & 1) == 0))
+     {
+         g_ContBadReadsButtonsPressed[contpadnum]++;
+diff --git a/src/joy.h b/src/joy.h
+index a73a2eb0..a9ad5047 100644
+--- a/src/joy.h
++++ b/src/joy.h
+@@ -30,6 +30,9 @@ s8 joyGetStickY(s8 contpadnum);
+ s8 joy7000C284(s8 contpadnum);
+ u16 joyGetButtons(s8 contpadnum, u16 mask);
+ u16 joyGetButtonsPressedThisFrame(s8 contpadnum, u16 mask);
++#ifdef GE_RANDOMIZER
++extern s32 g_joyRandoMute;   /* TRUE: every controller reads idle */
++#endif
+ s32 joyGetStickXInRange(s8 contpadnum, s32 rangemin, s32 rangemax);
+ s32 joyGetStickYInRange(s8 contpadnum, s32 rangemin, s32 rangemax);
+ s32 joyGamePakProbe(void);
 diff --git a/src/libultrare/io/conteeplongread.c b/src/libultrare/io/conteeplongread.c
 index a12ed629..4698e90b 100644
 --- a/src/libultrare/io/conteeplongread.c
