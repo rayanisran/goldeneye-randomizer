@@ -12,7 +12,7 @@ Downloads are on the [releases page](https://github.com/rayanisran/goldeneye-ran
 - **r6.1, r6.2, …** Hotfixes. They keep every race code and save working, so
   r6.1 can race r6.
 
-## r6.5 (not released yet)
+## [r6.5](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r6.5) (2026-12-06)
 
 Race codes and saves are the same as r6: r6.5 races every r6 release.
 
@@ -26,11 +26,11 @@ again, then make the ROM with *Save Seed as ROM*.
   the next level or the menus load, the screen goes black with the timer on
   it, instead of the last frame freezing with the time stopped, and that
   includes the pause while the game saves after a level is cleared, quit or
-  lost. It is the
-  same size everywhere, in levels, on the menus and in between (the menus'
-  higher resolution used to make it smaller there). Its digits keep a fixed
-  width, so the time no longer wobbles as it counts, and the thin "1"s no
-  longer run into their neighbours (most visible in the pause menu).
+  lost. It is the same size everywhere, in levels, on the menus and in
+  between (the menus' higher resolution used to make it smaller there). Its
+  digits keep a fixed width, so the time no longer wobbles as it counts, and
+  the thin "1"s no longer run into their neighbours (most visible in the
+  pause menu).
 - **Changed:** the run timer starts as the first level begins loading (the
   black screen after picking it, where it now shows from 0:00.0 on N64 too,
   instead of first appearing with the intro), not when Bond can first move, and it stops
