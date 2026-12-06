@@ -44,6 +44,7 @@
 #include "lv.h"
 #include "player.h"
 #include "propobj.h"
+#include "objective_status.h"
 #include "chr.h"
 #include "model.h"
 #ifdef PORT
@@ -1437,6 +1438,8 @@ int randoMenuItemNames(const char **names, int max)
     return n;
 }
 
+static u32 shownRunMs(void);
+
 #ifdef PORT
 int randoRunTimer(char *out, int size)
 {
@@ -1449,7 +1452,7 @@ int randoRunTimer(char *out, int size)
         return 0;
     }
     timerFold();
-    ms = s_save.runms;
+    ms = shownRunMs();
     h = ms / 3600000u;
     m = ms / 60000u % 60u;
     sec = ms / 1000u % 60u;
@@ -1646,6 +1649,7 @@ char *randoOnPickup(ObjectRecord *obj)
                         {
                             display_text_for_weapon_in_lower_left_corner(it->weaponnum);
                         }
+                        return "";   /* picked up normally (dropped when Mishkin dies): not the game's too */
                     }
                 }
                 else
@@ -1689,7 +1693,10 @@ char *randoOnPickup(ObjectRecord *obj)
                 {
                     /* The script's "Bond collects object" picks it up without a
                      * message, so what Dr. Doak or Mishkin gave went unnoticed
-                     * (a Golden Gun from Doak, 11-01): show it here. */
+                     * (a Golden Gun from Doak, 11-01): show it here. Killed,
+                     * Mishkin drops it instead and it is picked up normally:
+                     * "" keeps the game's own "Picked up a key." from following
+                     * (01-3). */
                     char *text = (it->kind == KIND_LETTER || (it->kind == KIND_CRADLEKEY && (s_seed.options & OPT_GOAL_CODES)))
                                  ? codeProgress(it) : it->name;
 
@@ -1697,7 +1704,7 @@ char *randoOnPickup(ObjectRecord *obj)
                     {
                         hudmsgBottomShow(text);
                     }
-                    return NULL;
+                    return "";
                 }
                 if (it->kind == KIND_LETTER || (it->kind == KIND_CRADLEKEY && (s_seed.options & OPT_GOAL_CODES)))
                 {
@@ -1707,7 +1714,25 @@ char *randoOnPickup(ObjectRecord *obj)
             return s_tracked[i].appended && it->name[0] ? it->name : NULL;
         }
     }
+    if (isScriptDrop(s_level, 1) && obj == objFindByTagId(1))
+    {
+        /* Statue's original flight recorder: it stays for the "find flight
+         * recorder" objective and is dropped beside the seed's item, but it
+         * has no name any more, so the game said "Picked up something." */
+        return "";
+    }
     return NULL;
+}
+
+/* The level script's own words that the seed makes wrong. Mishkin hands
+ * over whatever the seed put on him and the script then says "Got safe key"
+ * (Archives text 0x0823); it is never the safe key (an item never goes back
+ * to its own carrier), and randoOnPickup already names what it is. */
+#define RANDO_TXT_GOT_SAFE_KEY 0x0823
+
+s32 randoHideScriptText(s32 txt)
+{
+    return s_level == SP_LEVEL_ARCHIVES && txt == RANDO_TXT_GOT_SAFE_KEY;
 }
 
 /* ------------------------------------------------------------ progress */
@@ -1800,6 +1825,59 @@ static void trackHeld(void)
 
 static void commit(s32 withhealth);
 
+/* The run's first level: the timer starts as the level begins loading, the
+ * black screen after it is picked on the menus. */
+static void runStart(void)
+{
+    if (!(s_save.runflags & (RUN_STARTED | RUN_NOTIMER)))
+    {
+        s_save.runflags |= RUN_STARTED;
+        s_save.runms = 0;
+        timerStart();
+        RANDOLOG("    run timer started\n");
+    }
+}
+
+/* Cradle beaten: the run ends as the screen fades into the ending, not after
+ * the ending cinema and the credits, when the level is left. The script
+ * starts that fade on the frame it pauses the game's own mission time
+ * (is_timer_active), and a run only ends there with every objective done and
+ * Bond alive. The time shown stops there; the run's time is cut back to it
+ * when the game counts Cradle as completed (randoStageCompleted). Play coming
+ * back (Bond climbing back up) undoes it. */
+static s32 s_cradleEnd;          /* the ending has begun */
+static u32 s_cradleEndMs;        /* ...at this run time */
+static s32 s_missionTimeWas;     /* is_timer_active last frame */
+
+static void cradleEndCheck(void)
+{
+    if (s_level != SP_LEVEL_CRADLE || !s_timerLive || !s_playStarted)
+    {
+        s_cradleEnd = FALSE;
+        s_missionTimeWas = is_timer_active;
+        return;
+    }
+    if (!is_timer_active && s_missionTimeWas && !s_cradleEnd && !g_CurrentPlayer->bonddead && objectiveIsAllComplete())
+    {
+        timerFold();
+        s_cradleEnd = TRUE;
+        s_cradleEndMs = s_save.runms;
+        RANDOLOG("    Cradle ending begins: run time %d.%d s\n", (int)(s_cradleEndMs / 1000), (int)(s_cradleEndMs / 100 % 10));
+    }
+    else if (is_timer_active && s_cradleEnd)
+    {
+        s_cradleEnd = FALSE;
+        RANDOLOG("    Cradle ending undone (play resumed)\n");
+    }
+    s_missionTimeWas = is_timer_active;
+}
+
+/* the run time to show: stopped where Cradle's ending began */
+static u32 shownRunMs(void)
+{
+    return s_cradleEnd ? s_cradleEndMs : s_save.runms;
+}
+
 void randoTick(void)
 {
     RandoSave before;
@@ -1818,6 +1896,8 @@ void randoTick(void)
         s_died = TRUE;
         RANDOLOG("    DIED on %s\n", s_levelNames[s_level]);
     }
+    runStart();   /* (normally done when the level began loading: test ROMs boot straight in) */
+    cradleEndCheck();
 #ifndef PORT
     /* (No "No 16K EEPROM" message any more: on a cart without one it showed
      * on every level, his ask 11-30. The run still works within a session.) */
@@ -1878,13 +1958,6 @@ void randoTick(void)
         s32 i;
 
         s_playStarted = TRUE;
-        if (!(s_save.runflags & (RUN_STARTED | RUN_NOTIMER)))
-        {
-            s_save.runflags |= RUN_STARTED;   /* the run's first level: the timer starts */
-            s_save.runms = 0;
-            timerStart();
-            RANDOLOG("    run timer started\n");
-        }
         for (i = 0; i < s_ntracked; i++)
         {
             ObjectRecord *rec = s_tracked[i].rec;
@@ -1986,12 +2059,22 @@ void randoStageLoad(s32 stage)
         RANDOLOG("    leave: done\n");
     }
     s_level = -1;
+    s_cradleEnd = FALSE;
+    if (randoActive() && getPlayerCount() == 1 && briefingpage >= 0
+        && mission_folder_setup_entries[briefingpage].stage_id == stage)
+    {
+        runStart();   /* a level of the run is loading */
+    }
     s_mirror = FALSE;
     s_died = FALSE;
     s_ntracked = 0;
     s_snapValid = FALSE;
     s_heldValid = FALSE;
 }
+
+#ifndef PORT
+static u32 timerInk(void);
+#endif
 
 s32 randoStageCompleted(s32 levelid)
 {
@@ -2006,8 +2089,20 @@ s32 randoStageCompleted(s32 levelid)
     if (levelid == SP_LEVEL_CRADLE && s_timerLive)
     {
         timerFold();
+        if (s_cradleEnd && levelid == s_level)
+        {
+            RANDOLOG("    run time %d s, ended at the ending's fade: %d s\n", (int)(s_save.runms / 1000),
+                     (int)(s_cradleEndMs / 1000));
+            s_save.runms = s_cradleEndMs;
+        }
+        s_cradleEnd = FALSE;
         s_timerLive = FALSE;                  /* the run is done: the timer stops */
         s_save.runflags |= RUN_FINISHED;
+#ifndef PORT
+        g_randoLoad.ms = s_save.runms;        /* ...on the loading screen too (Cradle being left) */
+        g_randoLoad.ink = timerInk();
+        g_randoLoad.live = FALSE;
+#endif
     }
     if (levelid == s_level)
     {
@@ -2454,6 +2549,16 @@ static void randoIoWriteSave(const RandoSave *save)
         fsClose(f);
     }
 }
+
+/* PC: the same as the N64's Expansion Pak case (randoTexturePoolBytes below).
+ * Here it's needed even more: a texture's pool record is 24 bytes instead of
+ * 16 (the widened data pointer) and a longer draw distance loads more rooms'
+ * textures, so Dam's pool is already 92% full at the start of the original
+ * level. The level heap has megabytes to spare. */
+s32 randoTexturePoolBytes(s32 bytes)
+{
+    return bytes + 512 * 1024;
+}
 #else
 /* N64: the seed sits in the ROM at RANDO_SEED_ROM (randomizer/n64/patch_rom.py
  * puts it there). Progress goes to EEPROM blocks 64 and up: the game's own
@@ -2685,6 +2790,19 @@ s32 randoMenuListUpdate(s32 menu)
     return TRUE;   /* this frame's buttons were the list's */
 }
 
+/* A filled rectangle between text. The game's own helper switches the RDP to
+ * fills and back to text with no pipe sync, which emulators forgive but the
+ * console doesn't: the glyph still being drawn can come out as a block, or the
+ * fill textured with a glyph. */
+static Gfx *listRect(Gfx *gdl, s32 x0, s32 y0, s32 x1, s32 y1, u32 colour)
+{
+    gDPPipeSync(gdl++);
+    gdl = microcode_constructor_related_to_menus(gdl, x0, y0, x1, y1, colour);
+    gDPPipeSync(gdl++);
+    gDPSetRenderMode(gdl++, G_RM_AA_XLU_SURF, G_RM_AA_XLU_SURF2);   /* back to microcode_constructor's text mode */
+    return gdl;
+}
+
 static Gfx *listText(Gfx *gdl, s32 x, s32 y, const char *text, u32 colour)
 {
     return textRender(gdl, &x, &y, (char *)text, ptrFontZurichBoldChars, ptrFontZurichBold, colour,
@@ -2710,8 +2828,8 @@ Gfx *randoMenuListRender(Gfx *gdl, s32 menu)
     letters = randoMenuCodeLetters(code);
 
     gdl = microcode_constructor(gdl);
-    gdl = microcode_constructor_related_to_menus(gdl, LIST_X0, LIST_Y0, LIST_X1, LIST_Y1, 0x000000D8);
-    gdl = microcode_constructor_related_to_menus(gdl, LIST_X0, LIST_Y0 + 17, LIST_X1, LIST_Y0 + 18, 0x40FF60A0);
+    gdl = listRect(gdl, LIST_X0, LIST_Y0, LIST_X1, LIST_Y1, 0x000000D8);
+    gdl = listRect(gdl, LIST_X0, LIST_Y0 + 17, LIST_X1, LIST_Y0 + 18, 0x40FF60A0);
     strcpy(line, "ITEMS FOUND: ");
     appendNum(line, n + (letters > 0 ? letters : 0));
     gdl = listText(gdl, LIST_X0 + 8, LIST_Y0 + 4, line, 0xFFE066FF);
@@ -2729,7 +2847,7 @@ Gfx *randoMenuListRender(Gfx *gdl, s32 menu)
             s32 sx = LIST_X0 + 14 + k * 18;
 
             /* a line under each letter's slot (the font has no '_') */
-            gdl = microcode_constructor_related_to_menus(gdl, sx, top + LIST_LINE, sx + 11, top + LIST_LINE + 1,
+            gdl = listRect(gdl, sx, top + LIST_LINE, sx + 11, top + LIST_LINE + 1,
                                                          code[k] == '_' ? 0x808080DC : 0xFFE066DC);
             if (code[k] != '_')
             {
@@ -2741,7 +2859,7 @@ Gfx *randoMenuListRender(Gfx *gdl, s32 menu)
             }
         }
         top += LIST_LINE + 6;
-        gdl = microcode_constructor_related_to_menus(gdl, LIST_X0 + 8, top, LIST_X1 - 8, top + 1, 0x606060A0);
+        gdl = listRect(gdl, LIST_X0 + 8, top, LIST_X1 - 8, top + 1, 0x606060A0);
         top += 6;
     }
 
@@ -2797,68 +2915,132 @@ Gfx *randoMenuListRender(Gfx *gdl, s32 menu)
  *
  * The PC overlay's timer (randoRunTimer), for the cartridge: top-left on the
  * menus and in levels, white while the run goes, green once Cradle is beaten. */
-static void timerDigits(char *buf, u32 v, s32 width)
-{
-    char tmp[12];
-    s32 n = 0;
+static s32 s_timerShown;   /* the timer is on the last frame drawn */
 
-    do
+/* the font's glyph for timer character i: '0'-'9', ':', '.' */
+static struct fontchar *timerChar(s32 i)
+{
+    return &ptrFontZurichBoldChars[(i == 10 ? ':' : i == 11 ? '.' : '0' + i) - 0x21];
+}
+
+static u32 timerInk(void)
+{
+    return (s_save.runflags & RUN_FINISHED) ? 0x40FF60FF : 0xF4F4F4FF;
+}
+
+static s32 timerWanted(void)
+{
+    return s_defaults.timer && s_listPage == 0 && randoActive() && (s_save.runflags & RUN_STARTED)
+        && !(s_save.runflags & RUN_NOTIMER);
+}
+
+/* the timer's characters in one colour, each a textured rectangle scaled by
+ * `scale` (/1024): the game's text code only draws the font at its own size */
+static Gfx *timerPass(Gfx *gdl, const RandoTimerPos *pos, s32 n, s32 dx, s32 y, s32 scale, u32 colour)
+{
+    s32 i, step = (1 << 20) / scale;   /* texels per screen pixel, s5.10 */
+
+    gDPPipeSync(gdl++);
+    gDPSetPrimColor(gdl++, 0, 0, colour >> 24, (colour >> 16) & 0xFF, (colour >> 8) & 0xFF, colour & 0xFF);
+    for (i = 0; i < n; i++)
     {
-        tmp[n++] = '0' + v % 10;
-        v /= 10;
-    } while (v > 0 && n < 11);
-    while (n < width)
-    {
-        tmp[n++] = '0';
+        struct fontchar *g = timerChar(pos[i].glyph);
+        s32 x = pos[i].x + dx, top = y + randoTimerPx(g->baseline, scale);
+
+        gDPLoadTextureBlock(gdl++, g->pixeldata, G_IM_FMT_I, G_IM_SIZ_8b, (g->width + 7) & ~7, g->height, 0,
+                            G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK,
+                            G_TX_NOLOD, G_TX_NOLOD);
+        gSPTextureRectangle(gdl++, x << 2, top << 2, (x + randoTimerPx(g->width, scale)) << 2,
+                            (top + randoTimerPx(g->height, scale)) << 2, G_TX_RENDERTILE, 0, 0, step, step);
     }
-    buf += strlen(buf);
-    while (n > 0)
-    {
-        *buf++ = tmp[--n];
-    }
-    *buf = '\0';
+    return gdl;
 }
 
 Gfx *randoTimerRender(Gfx *gdl)
 {
     static char text[24];
-    u32 ms, h, m, sec;
-    u32 ink;
-    s32 x, y;
+    RandoTimerPos pos[RANDO_TIMER_CHARS];
+    s32 widths[12];
+    s32 i, n, x, y, scale;
 
-    if (!s_defaults.timer || s_listPage != 0 || !randoActive() || !(s_save.runflags & RUN_STARTED)
-        || (s_save.runflags & RUN_NOTIMER))
+    g_randoLoad.state = 0;   /* frames are being drawn again */
+    if (!timerWanted())
     {
+        s_timerShown = FALSE;
         return gdl;
     }
     timerFold();
-    ms = s_save.runms;
-    h = ms / 3600000u;
-    m = ms / 60000u % 60u;
-    sec = ms / 1000u % 60u;
-    text[0] = '\0';
-    if (h)
-    {
-        timerDigits(text, h, 1);
-        strcat(text, ":");
-        timerDigits(text, m, 2);
-    }
-    else
-    {
-        timerDigits(text, m, 1);
-    }
-    strcat(text, ":");
-    timerDigits(text, sec, 2);
-    strcat(text, ".");
-    timerDigits(text, ms / 100u % 10u, 1);
-
-    ink = (s_save.runflags & RUN_FINISHED) ? 0x40FF60FF : 0xF4F4F4FF;
-    x = viGetX() / 16;
+    randoTimerText(text, shownRunMs());
+    x = viGetX() / 16;   /* rando_load.c draws it in the same place */
     y = viGetY() / 16;
+    scale = randoTimerScale(viGetX());
+    for (i = 0; i < 12; i++)
+    {
+        widths[i] = timerChar(i)->width;
+    }
+    n = randoTimerLayout(text, widths, x, scale, pos);
+    s_timerShown = TRUE;
     gdl = microcode_constructor(gdl);
-    gdl = listText(gdl, x + 1, y + 1, text, 0x000000D0);   /* shadow: readable on snow and sky */
-    gdl = listText(gdl, x - 1, y, text, 0x000000D0);
-    return listText(gdl, x, y, text, ink);
+    gdl = timerPass(gdl, pos, n, 1, y + 1, scale, 0x000000D0);   /* shadow: readable on snow and sky */
+    gdl = timerPass(gdl, pos, n, -1, y, scale, 0x000000D0);
+    gdl = timerPass(gdl, pos, n, 0, y, scale, timerInk());
+    gDPPipeSync(gdl++);
+    return gdl;
+}
+
+/* A stage has drawn its last frame, or a level is being left. If the timer
+ * was on that frame, everything the loading screen needs goes into
+ * g_randoLoad (rando_load.c): the font lives on the stage heap, which the
+ * load frees and refills, so the twelve glyphs are copied while they are
+ * still there. Without a frame drawn since the last call this changes
+ * nothing: the loading screen already has what it needs, or there is no
+ * timer to keep (menus, intro, timer off; the font may not even be loaded). */
+void randoStageEnding(void)
+{
+    RandoLoadScreen *L = &g_randoLoad;
+    s32 i, k, bytes;
+
+    if (!s_timerShown)
+    {
+        return;
+    }
+    s_timerShown = FALSE;   /* the next stage must draw it again before this copies again */
+    L->state = 0;
+    L->lineH = 0;
+    for (i = 0; i < 12; i++)
+    {
+        struct fontchar *g = timerChar(i);
+        RandoLoadGlyph *c = &L->font[i];
+
+        c->baseline = g->baseline;
+        c->height = g->height;
+        c->width = g->width;
+        bytes = ((g->width + 7) & ~7) * g->height;
+        if (bytes > RANDO_LOAD_GLYPH_BYTES || bytes < 0)
+        {
+            c->height = 0;   /* not expected for these glyphs; drawn as nothing */
+            bytes = 0;
+        }
+        for (k = 0; k < bytes; k++)
+        {
+            c->pix[k] = g->pixeldata[k];
+        }
+        if (g->baseline + g->height > L->lineH)
+        {
+            L->lineH = g->baseline + g->height;
+        }
+    }
+    timerFold();
+    L->w = viGetX();
+    L->h = viGetY();
+    L->ink = timerInk();
+    L->live = s_timerLive && !s_cradleEnd;
+    L->ms = shownRunMs();
+    L->since = osGetTime();   /* timerFold left under a millisecond uncounted */
+    L->wait = 0;
+    L->cleared = FALSE;
+    L->drawnW = 0;
+    L->state = 1;
 }
 
 static s32 eepReady(void)

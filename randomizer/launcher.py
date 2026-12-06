@@ -12,6 +12,7 @@ import subprocess
 import sys
 import threading
 import tkinter as tk
+import tkinter.font as tkfont
 import webbrowser
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
@@ -84,8 +85,11 @@ def read_progress(rando, code):
     save = rando / f"save-{(hi << 32) | lo:016x}.bin"
     bits = struct.unpack_from("<8I", save.read_bytes(), 20) if save.exists() else (0,) * 8
     beaten = bin(struct.unpack_from("<I", save.read_bytes(), 16)[0]).count("1") if save.exists() else 0
-    found = sum(bin(x).count("1") for x in bits)
-    placed = sum(1 for i in range(nitems) if b[68 + i * 64 + 8] != 0xFF)   # 0xFF: left out of the run
+    # count what the game's own list counts ("ITEMS FOUND"): not KIND_PICKUP, a
+    # level's body armor or floor gun moved around, which is used up, not carried
+    real = [i for i in range(nitems) if b[68 + i * 64 + 7] != 4]
+    found = sum(1 for i in real if bits[i >> 5] >> (i & 31) & 1)
+    placed = sum(1 for i in real if b[68 + i * 64 + 8] != 0xFF)   # 0xFF: left out of the run
     code = " ".join(c if letters.get(n) is not None and bits[letters[n] >> 5] >> (letters[n] & 31) & 1 else "_"
                     for n, c in enumerate(gen.CODE_WORD)) if letters else None
     return beaten, total, found, placed, code
@@ -93,13 +97,19 @@ def read_progress(rando, code):
 
 class StatsWindow(tk.Toplevel):
     """A finished (or ongoing) run at a glance: four numbers, the JANUS
-    letters on a timeline, and time per level."""
+    letters on a timeline, and time per level.
+
+    Everything is placed from measured text sizes, so bigger fonts (Linux,
+    display scaling) push things apart instead of drawing them on top of
+    each other.  Pickups close together in a level share one icon per kind
+    with a count; hovering it lists them all."""
 
     W = 680
     BG, INK, DIM, LINE = "#ffffff", "#1d1d1f", "#8a8a8e", "#e3e3e6"
     GOLD, BAR, DONE, RED = "#d4a017", "#c3ccd6", "#7cc47f", "#e0453a"
     CLEAR, ARMOR, ITEM = "#3b7dd8", "#1f9e8f", "#4a5260"
-    ROW = 26
+    R = 13      # radius of a timeline letter disc
+    STEP = 17   # pickups closer than this (pixels) on a level bar are drawn as one group
 
     def __init__(self, master, run, found, total, code, items=None):
         super().__init__(master)
@@ -107,19 +117,28 @@ class StatsWindow(tk.Toplevel):
         self.items = items or {}
         self.resizable(False, False)
         self.configure(background=self.BG)
-        levels_shown = sorted(run.levels.values(), key=lambda lv: -lv.seconds)
-        height = 300 + self.ROW * len(levels_shown) + 20
-        c = tk.Canvas(self, width=self.W, height=height, background=self.BG, highlightthickness=0)
+        families = set(tkfont.families(self))
+        fam = "Segoe UI" if "Segoe UI" in families else tkfont.nametofont("TkDefaultFont").actual("family")
+        sym = "Segoe UI Symbol" if "Segoe UI Symbol" in families else fam
+        font = lambda size, weight="normal": tkfont.Font(self, family=fam, size=size, weight=weight)
+        self.f_title, self.f_big, self.f_text = font(13, "bold"), font(24, "bold"), font(9)
+        self.f_small, self.f_small_bold, self.f_letter = font(8), font(8, "bold"), font(11, "bold")
+        self.f_glyph = font(7, "bold")
+        self.f_flag = tkfont.Font(self, family=sym, size=15)
+        c = tk.Canvas(self, width=self.W, height=400, background=self.BG, highlightthickness=0)
         c.pack()
         self.c = c
         x0, x1 = 28, self.W - 28
+        small_h = self.f_small.metrics("linespace")
 
         # header
-        c.create_text(x0, 26, anchor="w", text="SEED COMPLETE" if run.finished_at is not None else "SEED IN PROGRESS",
-                      fill=self.INK, font=("Segoe UI", 13, "bold"))
-        c.create_text(x1, 26, anchor="e", text=code, fill=self.DIM, font=("Segoe UI", 9))
+        head = c.create_text(x0, 16, anchor="nw", text="SEED COMPLETE" if run.finished_at is not None else "SEED IN PROGRESS",
+                             fill=self.INK, font=self.f_title)
+        hb = c.bbox(head)
+        c.create_text(x1, (hb[1] + hb[3]) / 2, anchor="e", text=code, fill=self.DIM, font=self.f_text)
+        y = hb[3] + 16
 
-        # four numbers
+        # four numbers, each with its label underneath
         pct = round(100 * found / total) if total else None
         beaten = sum(1 for lv in run.levels.values() if lv.beaten)
         letters, finish, span = run.timeline()
@@ -128,83 +147,138 @@ class StatsWindow(tk.Toplevel):
                  (f"{pct}%" if pct is not None else str(found), f"{found} / {total} items" if total else "items"),
                  (str(beaten), "levels beaten")]
         tw = (x1 - x0) / len(tiles)
+        bottom = y
         for i, (big, small) in enumerate(tiles):
             cx = x0 + tw * i + tw / 2
             colour = self.RED if small == "deaths" and run.deaths else self.INK
-            c.create_text(cx, 74, text=big, fill=colour, font=("Segoe UI", 24, "bold"))
-            c.create_text(cx, 104, text=small, fill=self.DIM, font=("Segoe UI", 9))
+            b = c.create_text(cx, y, anchor="n", text=big, fill=colour, font=self.f_big)
+            t = c.create_text(cx, c.bbox(b)[3] + 1, anchor="n", text=small, fill=self.DIM, font=self.f_text)
+            bottom = max(bottom, c.bbox(t)[3])
+        y = bottom
         if pct is not None:   # a thin bar under the item count
             i = 2
             bx0, bx1 = x0 + tw * i + tw * 0.2, x0 + tw * (i + 1) - tw * 0.2
-            c.create_rectangle(bx0, 116, bx1, 119, fill=self.LINE, width=0)
-            c.create_rectangle(bx0, 116, bx0 + (bx1 - bx0) * found / total, 119, fill=self.GOLD, width=0)
+            c.create_rectangle(bx0, y + 5, bx1, y + 8, fill=self.LINE, width=0)
+            c.create_rectangle(bx0, y + 5, bx0 + (bx1 - bx0) * found / total, y + 8, fill=self.GOLD, width=0)
+            y += 8
+        y += 16
+        c.create_line(x0, y, x1, y, fill=self.LINE)
+        y += 14
 
-        # JANUS timeline
-        y = 178
-        c.create_line(x0, 140, x1, 140, fill=self.LINE)
+        # JANUS timeline: discs never overlap, times go below or (if crowded) above
+        R, gap = self.R, 2 * self.R + 4
         end = max(finish or 0, span or 0, max((t for _, t in letters), default=0), 1)
-        lx0, lx1 = x0 + 6, x1 - 40
-        c.create_line(lx0, y, lx1, y, fill=self.LINE, width=3, capstyle="round")
+        lx0, lx1 = x0 + R + 2, x1 - 40
         xs = [lx0 + (lx1 - lx0) * t / end for _, t in letters]
+        for i in range(1, len(xs)):
+            xs[i] = max(xs[i], xs[i - 1] + gap)
+        if xs and xs[-1] > lx1:   # pushed past the end: squeeze back from the right
+            xs[-1] = lx1
+            for i in range(len(xs) - 2, -1, -1):
+                xs[i] = min(xs[i], xs[i + 1] - gap)
         fx = lx0 + (lx1 - lx0) * finish / end if finish is not None else None
+        if fx is not None and xs:
+            fx = max(fx, xs[-1] + R + 2)
+        labels = [(x, runstats.clock(t), self.DIM, self.f_small, "center") for (_, t), x in zip(letters, xs)]
+        if fx is not None:
+            labels.append((fx + 6, runstats.clock(finish), self.DONE, self.f_small_bold, "w"))
+        lane_right, lane_of = [float("-inf"), float("-inf")], []    # lane 0 below the line, 1 above
+        for x, text, _, f, how in labels:
+            w = f.measure(text)
+            left = x - w / 2 if how == "center" else x
+            lane = next((k for k in (0, 1) if lane_right[k] + 6 <= left), 0 if lane_right[0] <= lane_right[1] else 1)
+            lane_right[lane] = left + w
+            lane_of.append(lane)
+        cy = y + R + (small_h + 4 if 1 in lane_of else 0)
+        c.create_line(lx0, cy, lx1, cy, fill=self.LINE, width=3, capstyle="round")
         if xs:   # lines first, so the letter discs sit on top of them
-            c.create_line(lx0, y, xs[-1], y, fill=self.GOLD, width=3)
+            c.create_line(lx0, cy, xs[-1], cy, fill=self.GOLD, width=3)
         if fx is not None:
-            c.create_line(xs[-1] if xs else lx0, y, fx, y, fill=self.DIM, width=1, dash=(3, 3))
-        last_x = -99
-        for n, ((letter, t), x) in enumerate(zip(letters, xs)):
-            up = x - last_x < 34 and n % 2 == 1        # neighbours too close: label above
-            c.create_oval(x - 13, y - 13, x + 13, y + 13, fill=self.GOLD, outline=self.BG, width=2)
-            c.create_text(x, y, text=letter, fill="#ffffff", font=("Segoe UI", 11, "bold"))
-            c.create_text(x, y - 26 if up else y + 28, text=runstats.clock(t), fill=self.DIM, font=("Segoe UI", 8))
-            last_x = x
-        if fx is not None:
-            c.create_text(fx + 8, y, anchor="w", text="\u2691", fill=self.DONE, font=("Segoe UI Symbol", 15))
-            c.create_text(fx + 6, y + 28, anchor="w", text=runstats.clock(finish), fill=self.DONE,
-                          font=("Segoe UI", 8, "bold"))
+            c.create_line(xs[-1] if xs else lx0, cy, fx, cy, fill=self.DIM, width=1, dash=(3, 3))
+            c.create_text(fx + 6, cy, anchor="w", text="⚑", fill=self.DONE, font=self.f_flag)
+        for (letter, _), x in zip(letters, xs):
+            c.create_oval(x - R, cy - R, x + R, cy + R, fill=self.GOLD, outline=self.BG, width=2)
+            c.create_text(x, cy, text=letter, fill="#ffffff", font=self.f_letter)
+        for (x, text, colour, f, how), lane in zip(labels, lane_of):
+            ly = cy + R + 3 if lane == 0 else cy - R - 3
+            anchor = ("n" if lane == 0 else "s") if how == "center" else ("nw" if lane == 0 else "sw")
+            c.create_text(x, ly, anchor=anchor, text=text, fill=colour, font=f)
+        y = cy + R + 3 + small_h + 14
+        c.create_line(x0, y, x1, y, fill=self.LINE)
 
         # time per level, with what was found there and when
-        y = 234
-        c.create_line(x0, y - 20, x1, y - 20, fill=self.LINE)
+        levels_shown = sorted(run.levels.values(), key=lambda lv: -lv.seconds)
+        row = max(26, self.f_text.metrics("linespace") + 12)
+        y += 10 + row / 2
         longest = max((lv.seconds for lv in levels_shown), default=1) or 1
-        nx, bx0, bx1 = x0 + 74, x0 + 84, x1 - 118
+        nx = x0 + max((self.f_text.measure(lv.name) for lv in levels_shown), default=60)
+        bx0, bx1 = nx + 10, x1 - 118
         for lv in levels_shown:
-            c.create_text(nx, y, anchor="e", text=lv.name, fill=self.INK, font=("Segoe UI", 9))
+            c.create_text(nx, y, anchor="e", text=lv.name, fill=self.INK, font=self.f_text)
             bw = max((bx1 - bx0) * lv.seconds / longest, 2)
             c.create_rectangle(bx0, y - 4, bx0 + bw, y + 4, fill=self.DONE if lv.beaten else self.BAR, width=0)
-            last = -99
-            for t, num, how in sorted(lv.items):
-                ix = bx0 + bw * min(t / lv.seconds, 1.0) if lv.seconds else bx0
-                ix = max(ix, last + 11)                 # a burst of pickups sits side by side
-                self.icon(ix, y, num, how)
-                last = ix
-            tx = max(bx0 + bw, last + 6) + 8
-            c.create_text(tx, y, anchor="w", text=runstats.clock(lv.seconds), fill=self.DIM, font=("Segoe UI", 8))
+            right = self.pickups(lv, bx0, bw, y)
+            t = c.create_text(max(bx0 + bw, right) + 8, y, anchor="w", text=runstats.clock(lv.seconds),
+                              fill=self.DIM, font=self.f_small)
+            dx = c.bbox(t)[2] + 9
             for d in range(lv.deaths):   # a red dot per death
-                dx = tx + 40 + d * 9
                 c.create_oval(dx - 3, y - 3, dx + 3, y + 3, fill=self.RED, width=0)
-            y += self.ROW
+                dx += 9
+            y += row
 
-        # legend, one line
-        ly, lx = y + 4, x0
-        for draw, label in ((lambda x: c.create_rectangle(x, ly - 4, x + 12, ly + 4, fill=self.DONE, width=0), "beaten"),
-                            (lambda x: c.create_oval(x + 3, ly - 3, x + 9, ly + 3, fill=self.RED, width=0), "death"),
-                            (lambda x: self.glyph(x + 6, ly, "letter", "J"), "code letter"),
-                            (lambda x: self.glyph(x + 6, ly, "clearance"), "clearance"),
-                            (lambda x: self.glyph(x + 6, ly, "item"), "item"),
-                            (lambda x: self.glyph(x + 6, ly, "armor"), "body armor")):
-            draw(lx)
-            c.create_text(lx + 17, ly, anchor="w", text=label, fill=self.DIM, font=("Segoe UI", 8))
-            lx += 34 + 6 * len(label)
-        c.configure(height=ly + 18)
+        # legend, wrapping if the labels don't fit on one line
+        ly, lx = y - row / 2 + 14, x0
+        for draw, label in ((lambda x, y: c.create_rectangle(x, y - 4, x + 12, y + 4, fill=self.DONE, width=0), "beaten"),
+                            (lambda x, y: c.create_oval(x + 3, y - 3, x + 9, y + 3, fill=self.RED, width=0), "death"),
+                            (lambda x, y: self.glyph(x + 6, y, "letter", "J"), "code letter"),
+                            (lambda x, y: self.glyph(x + 6, y, "clearance"), "clearance"),
+                            (lambda x, y: self.glyph(x + 6, y, "item"), "item"),
+                            (lambda x, y: self.glyph(x + 6, y, "armor"), "body armor")):
+            w = 17 + self.f_small.measure(label)
+            if lx > x0 and lx + w > x1:
+                lx, ly = x0, ly + small_h + 8
+            draw(lx, ly)
+            c.create_text(lx + 17, ly, anchor="w", text=label, fill=self.DIM, font=self.f_small)
+            lx += w + 18
+        c.configure(height=ly + small_h + 8)
 
-        # the name of what's under the pointer
+        # the names of what's under the pointer
         self.tip_bg = c.create_rectangle(0, 0, 0, 0, fill=self.INK, width=0, state="hidden")
-        self.tip = c.create_text(0, 0, anchor="w", text="", fill="#ffffff", font=("Segoe UI", 8), state="hidden")
+        self.tip = c.create_text(0, 0, anchor="sw", text="", fill="#ffffff", font=self.f_small, state="hidden")
         if master is not None and master.winfo_viewable():
             self.transient(master)
             self.geometry(f"+{master.winfo_rootx() + 60}+{master.winfo_rooty() + 30}")
 
+    def pickups(self, lv, bx0, bw, y):
+        """Draw a level's pickups along its bar; returns the right edge of the last one."""
+        c, right = self.c, bx0
+        clusters = []          # runs of pickups each within STEP pixels of the one before
+        for t, num, how in sorted(lv.items):
+            x = bx0 + bw * min(t / lv.seconds, 1.0) if lv.seconds else bx0
+            if clusters and x - clusters[-1][-1][0] <= self.STEP:
+                clusters[-1].append((x, t, num, how))
+            else:
+                clusters.append([(x, t, num, how)])
+        for cluster in clusters:
+            groups = {}        # one icon per kind (per letter), in the order they were found
+            for x, t, num, how in cluster:
+                kind, name = self.kind_of(num, how)
+                letter = name.strip()[-1:].upper() if kind == "letter" else ""
+                groups.setdefault((kind, letter), []).append((t, name))
+            gx = max(cluster[0][0], right + 9 if right > bx0 else bx0)
+            for (kind, letter), found in groups.items():
+                ids = self.glyph(gx, y, kind, letter)
+                right = gx + 7
+                if len(found) > 1:
+                    n = c.create_text(gx + 9, y, anchor="w", text=f"×{len(found)}", fill=self.INK, font=self.f_small_bold)
+                    ids.append(n)
+                    right = c.bbox(n)[2]
+                tip = "\n".join(f"{runstats.clock(t)}  {name}" for t, name in found)
+                for i in ids:
+                    c.tag_bind(i, "<Enter>", lambda e, s=tip, x=gx, y=y: self.show_tip(s, x, y))
+                    c.tag_bind(i, "<Leave>", lambda e: self.hide_tip())
+                gx = right + 10
+        return right
 
     def kind_of(self, num, how):
         kind, name = self.items.get(num, (None, ""))
@@ -220,7 +294,7 @@ class StatsWindow(tk.Toplevel):
         c = self.c
         if kind == "letter":
             ids = [c.create_oval(x - 7, y - 7, x + 7, y + 7, fill=self.GOLD, outline=self.BG, width=1),
-                   c.create_text(x, y, text=letter, fill="#ffffff", font=("Segoe UI", 7, "bold"))]
+                   c.create_text(x, y, text=letter, fill="#ffffff", font=self.f_glyph)]
         elif kind == "clearance":
             ids = [c.create_rectangle(x - 5, y - 6, x + 5, y + 6, fill=self.CLEAR, outline=self.BG, width=1),
                    c.create_line(x - 2, y - 2, x + 3, y - 2, fill="#ffffff"),
@@ -232,21 +306,16 @@ class StatsWindow(tk.Toplevel):
             ids = [c.create_polygon(x, y - 6, x + 6, y, x, y + 6, x - 6, y, fill=self.ITEM, outline=self.BG, width=1)]
         return ids
 
-    def icon(self, x, y, num, how):
-        kind, name = self.kind_of(num, how)
-        letter = name.strip()[-1:].upper() if kind == "letter" else ""
-        for i in self.glyph(x, y, kind, letter):
-            self.c.tag_bind(i, "<Enter>", lambda e, n=name, x=x, y=y: self.show_tip(n, x, y))
-            self.c.tag_bind(i, "<Leave>", lambda e: self.hide_tip())
-
     def show_tip(self, text, x, y):
         c = self.c
         c.itemconfigure(self.tip, text=text, state="normal")
-        c.coords(self.tip, x + 10, y - 16)
+        c.coords(self.tip, x + 10, y - 10)
         bx0, by0, bx1, by1 = c.bbox(self.tip)
-        if bx1 > self.W - 6:   # keep it inside the window
-            c.move(self.tip, self.W - 6 - bx1, 0)
-            bx0, by0, bx1, by1 = c.bbox(self.tip)
+        if bx1 > self.W - 8:   # keep it inside the window
+            c.move(self.tip, self.W - 8 - bx1, 0)
+        if by0 < 6:            # no room above: show it under the icon
+            c.move(self.tip, 0, (y + 12) - by0)
+        bx0, by0, bx1, by1 = c.bbox(self.tip)
         c.coords(self.tip_bg, bx0 - 5, by0 - 2, bx1 + 5, by1 + 2)
         c.itemconfigure(self.tip_bg, state="normal")
         c.tag_raise(self.tip_bg)

@@ -4,6 +4,7 @@
 #   + game.patch (the randomizer's hooks into the game, 16K EEPROM support in the
 #     1997 libultra, room for its data in the compressed data segment, linker entries)
 #   + src/game/rando.c and rando.h from this repo,
+#   + rando_load.c (the timer while a stage loads), linked with the boot code,
 # compiled with the IDO 5.3 recompilation the decomp uses.
 #
 #   bash randomizer/n64/build_base.sh BASEROM.z64 [OUT.z64]
@@ -55,6 +56,7 @@ make -C tools -j8 > /tmp/ge-n64-tools.log 2>&1
 git apply "$HERE/game.patch"
 tr -d '\r' < "$REPO/src/game/rando.c" > src/game/rando.c
 tr -d '\r' < "$REPO/src/game/rando.h" > src/game/rando.h
+tr -d '\r' < "$HERE/rando_load.c" > src/rando_load.c   # boot code, next to sched.c
 
 DEFS="-DVERSION_US -DLANG_US -DREFRESH_NTSC -DLEFTOVERDEBUG -DLEFTOVERSPECTRUM -DBUGFIX_R0 -DBYTEMATCH -DGE_RANDOMIZER"
 # the first build of a fresh tree can trip over the decomp's model-file
@@ -73,4 +75,5 @@ fi
 mkdir -p "$(dirname "$OUT")"
 cp build/u/ge007.u.z64 "$OUT"
 echo "$OUT (compressed data $RZ of $DATA_ROOM bytes)"
+rm -f src/rando_load.c
 git checkout -q -f "$UPSTREAM"

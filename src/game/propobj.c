@@ -10670,7 +10670,7 @@ TICKOP propPickupByPlayer(PropRecord *prop, bool showstring)
 
         if (randotext != NULL)
         {
-            if (showstring)
+            if (showstring && randotext[0] != '\0')   /* "": picked up without a message */
             {
                 HUDMESSAGEBOTTOM(randotext);
             }

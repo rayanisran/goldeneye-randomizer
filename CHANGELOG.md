@@ -22,10 +22,48 @@ again, then make the ROM with *Save Seed as ROM*.
 - **New (N64):** the run timer, top-left on the menus and in levels, like on
   PC: white while the run goes, green once Cradle is beaten. It follows the
   launcher's *Display seed timer in game*, written into the ROM by *Save Seed
-  as ROM*.
+  as ROM*. It stays on screen and keeps counting between stages too: while
+  the next level or the menus load, the screen goes black with the timer on
+  it, instead of the last frame freezing with the time stopped, and that
+  includes the pause while the game saves after a level is cleared, quit or
+  lost. It is the
+  same size everywhere, in levels, on the menus and in between (the menus'
+  higher resolution used to make it smaller there). Its digits keep a fixed
+  width, so the time no longer wobbles as it counts, and the thin "1"s no
+  longer run into their neighbours (most visible in the pause menu).
+- **Changed:** the run timer starts as the first level begins loading (the
+  black screen after picking it), not when Bond can first move, and it stops
+  as the screen fades into Cradle's ending, not after the ending and the
+  credits. It only stops there with every objective done and Bond alive; the
+  run is cut back to that moment once the game counts Cradle as completed.
+  On PC as well, so times from both compare.
 - **New (PC):** the menus show "I or L/R: Items found" in the bottom-right
   corner, and the list's own hints name the keyboard and mouse: I closes it,
   a click turns the page, a right-click goes back.
+- **Fixed (PC):** the sky and other textures could draw as garbage further
+  into a level (seen on Dam). r6.4's bigger texture memory was N64-only; the PC
+  version needs it more (a PC texture takes more room to track, and a longer
+  draw distance loads more of the level at once), so it now gets the same
+  512 KB on every level.
+- **Fixed:** Mishkin said "Got safe key" whatever he handed over. He gives
+  the item the seed put on him (never the safe key itself), and only its name
+  is shown now. Killed, he drops it instead, and picking it up showed its name
+  and then the game's "Picked up a key." too; now only its name.
+- **Fixed:** on Statue, picking up the item dropped when Natalya's timer runs
+  out also said "Picked up something." for the original flight recorder lying
+  with it.
+- **Fixed:** the *Seed stats* window and the launcher's progress line counted
+  more items found than the game's own list ("ITEMS FOUND"): they included
+  the body armor and floor guns the randomizer moves around. They now count
+  the same items as the game, so the numbers match; body armor still shows on
+  each level's row.
+- **Fixed:** the *Seed stats* window drew text and icons on top of each other
+  when the system font was bigger than expected (Linux, display scaling), or
+  when things happened close together. It now lays out from the real text
+  sizes. Code letters found seconds apart no longer hide each other on the
+  timeline, and the times move above the line when crowded. Pickups close
+  together in a level share one icon per kind with a count (such as "×6"), and
+  hovering an icon lists each item with the time it was picked up.
 - **Docs:** *START HERE.txt* explains the items list; the README's N64
   section is up to date.
 

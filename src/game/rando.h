@@ -106,6 +106,9 @@ s32  randoExtraInvSlots(void);
 /* gun.c weapon cycling: TRUE = skip this weapon (it uses ammo and none is left). */
 s32  randoSkipEmptyWeapon(s32 right, s32 left);
 
+/* chrai.c TextPrintBottom: TRUE = don't show this script text (Mishkin's "Got safe key"). */
+s32  randoHideScriptText(s32 txt);
+s32  randoTexturePoolBytes(s32 bytes);   /* each level's texture pool, enlarged (set_mt_tex_alloc) */
 #ifndef PORT
 /* N64 boss.c, after the default memory tokens: a test ROM's own tokens
  * (boot straight into a level, log to the IS-Viewer port). */
@@ -113,7 +116,6 @@ void randoBootTokens(void);
 /* N64 boss.c, after the heap is split into pools: with an Expansion Pak the
  * level heap moves to its extra 4 MB. */
 void randoUseExpansionPak(void);
-s32  randoTexturePoolBytes(s32 bytes);
 /* N64 file2.c fileLoadSettingsForFolder: a save still on the game's default
  * settings gets the launcher's N64 settings instead (written into the ROM by
  * n64rom.py); `scratch` (a save_data) holds the result. Returns the save to
@@ -127,6 +129,52 @@ Gfx *randoMenuListRender(Gfx *gdl, s32 menu);
 /* N64 lv.c, last thing in a frame: the run timer, top-left, when the
  * launcher's "Display seed timer in game" was on for this ROM. */
 Gfx *randoTimerRender(Gfx *gdl);
+/* boss.c: a stage has drawn its last frame and the next one loads, or a level
+ * is being left (bossReturnTitleStage, before the game saves). With the timer
+ * on the last frame, fills in g_randoLoad so it stays on screen. */
+void randoStageEnding(void);
+
+/* The timer while a stage loads: randomizer/n64/rando_load.c, linked with the
+ * boot code because the scheduler thread runs it (sched.c, every video
+ * retrace) from power-on, before the game code is mapped, and must never page
+ * game code in. It reads only this; `state` is written last. */
+#define RANDO_TIMER_CHARS 12
+#define RANDO_LOAD_GLYPH_BYTES (8 * 16)
+typedef struct
+{
+    s32 baseline, height, width;
+    u8 pix[RANDO_LOAD_GLYPH_BYTES];   /* I8, rows (width + 7) & ~7 wide */
+} RandoLoadGlyph;
+typedef struct
+{
+    volatile s32 state;   /* 1: a stage is loading, draw the timer */
+    s32 wait;             /* retraces since */
+    s32 cleared;          /* the screen has been blanked */
+    s32 drawnW;           /* ...at this width */
+    s32 w, h;             /* the last stage's screen size */
+    s32 lineH;            /* the glyphs' height below y */
+    u32 ink;
+    s32 live;             /* the clock runs */
+    u32 ms;               /* the run time at `since` */
+    u64 since;            /* osGetTime() */
+    RandoLoadGlyph font[12];   /* '0'-'9', ':', '.' */
+} RandoLoadScreen;
+extern RandoLoadScreen g_randoLoad;
+void randoLoadRetrace(void);
+/* the time as "1:02.3" / "1:02:03.4" */
+void randoTimerText(char *text, u32 ms);
+/* The timer's size on a 320-wide screen, /1024 of the font's: halfway between
+ * the font in levels (1024) and on the 440-wide menus (745 there). */
+#define RANDO_TIMER_SIZE 884
+/* ...for a framebuffer this wide (/1024), a length in font pixels at that
+ * scale, and where each character goes (glyph: '0'-'9' 0-9, ':' 10, '.' 11). */
+typedef struct
+{
+    s32 glyph, x;
+} RandoTimerPos;
+s32  randoTimerScale(s32 fbw);
+s32  randoTimerPx(s32 texels, s32 scale);
+s32  randoTimerLayout(const char *text, const s32 *widths, s32 x, s32 scale, RandoTimerPos *out);
 #endif
 
 /* propobj.c ammo_collected_from_weapon: guns dropped by guards give 5 rounds. */

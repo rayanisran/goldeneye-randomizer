@@ -3761,6 +3761,9 @@ void                   ai(PropDefHeaderRecord *Entityp, PROP_TYPE EntityType)
     #ifdef ENABLE_LOG
                     osSyncPrintf("USING HUD MESSAGE Stringy = %d, ai->txt = %d\n", text, ntohs(ai->txt));
     #endif
+#ifdef GE_RANDOMIZER
+                    if (!randoHideScriptText(ntohs(ai->txt)))   /* Mishkin's "Got safe key" */
+#endif
     #ifdef BUGFIX_R1
                     jp_hudmsgBottomShow(text);
     #else
