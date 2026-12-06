@@ -134,6 +134,9 @@ Gfx *randoTimerRender(Gfx *gdl);
  * is being left (bossReturnTitleStage, before the game saves). With the timer
  * on the last frame, fills in g_randoLoad so it stays on screen. */
 void randoStageEnding(void);
+/* front.c menu_init, before a menu page's init (which can load for a while
+ * with no frames drawn): the same, over the page's picture. */
+void randoMenuLoading(void);
 
 /* The timer while a stage loads: randomizer/n64/rando_load.c, linked with the
  * boot code because the scheduler thread runs it (sched.c, every video
@@ -152,6 +155,8 @@ typedef struct
     s32 wait;             /* retraces since */
     s32 cleared;          /* the screen has been blanked */
     s32 drawnW;           /* ...at this width */
+    s32 menu;             /* a menu page loading: no blanking or buffer swaps, later start */
+    u32 menuFb;           /* the menus' own framebuffer (physical), drawn into then too */
     s32 w, h;             /* the last stage's screen size */
     s32 lineH;            /* the glyphs' height below y */
     u32 ink;

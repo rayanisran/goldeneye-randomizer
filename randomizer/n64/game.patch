@@ -515,7 +515,7 @@ index 4be8d4d9..42ca76b7 100644
  extern ChrRecord *g_CurModelChr;
  
 diff --git a/src/game/front.c b/src/game/front.c
-index 0ac962f2..1c3968ad 100644
+index 0ac962f2..87af41c2 100644
 --- a/src/game/front.c
 +++ b/src/game/front.c
 @@ -179,6 +179,9 @@ s32 mp_char_cur_select_player[MAX_PLAYER_COUNT];
@@ -741,7 +741,17 @@ index 0ac962f2..1c3968ad 100644
      if ((besttime == 0) || (!(besttime < 0x3FF))) {
          besttime = -1;
      }
-@@ -8534,6 +8629,15 @@ void menu_init(void)
+@@ -8502,6 +8597,9 @@ void menu_init(void)
+ 
+     if (maybe_prev_menu > MENU_INVALID)
+     {
++#ifdef GE_RANDOMIZER
++        randoMenuLoading();   /* the page's init can load for a while: the run timer keeps counting */
++#endif
+         current_menu = maybe_prev_menu;
+         maybe_prev_menu = MENU_INVALID;
+ 
+@@ -8534,6 +8632,15 @@ void menu_init(void)
          }
      }
  
@@ -757,7 +767,7 @@ index 0ac962f2..1c3968ad 100644
      switch(current_menu) {
          case MENU_LEGAL_SCREEN:           interface_menu00_legalscreen();           break;
          case MENU_SWITCH_SCREENS:         interface_menu17_switchscreens();         break;
-@@ -8583,6 +8687,9 @@ void menu_init(void)
+@@ -8583,6 +8690,9 @@ void menu_init(void)
              }
      }
  
@@ -767,7 +777,7 @@ index 0ac962f2..1c3968ad 100644
  }
  
  
-@@ -8665,6 +8772,10 @@ Gfx * menu_jump_constructor_handler(Gfx *DL)
+@@ -8665,6 +8775,10 @@ Gfx * menu_jump_constructor_handler(Gfx *DL)
              DL = constructor_menu19_spectrum(DL);
      }
  

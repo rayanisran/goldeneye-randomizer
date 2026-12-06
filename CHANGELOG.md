@@ -49,6 +49,12 @@ again, then make the ROM with *Save Seed as ROM*.
   the item the seed put on him (never the safe key itself), and only its name
   is shown now. Killed, he drops it instead, and picking it up showed its name
   and then the game's "Picked up a key." too; now only its name.
+- **Fixed (N64):** after a level, the timer stood still on the black screen
+  until the folder appeared, then jumped ahead. Between the level and the
+  folder the game draws a few black frames, then loads the folder page (Bond's
+  picture, the briefing) for a second or more without drawing anything, and
+  the timer only kept going while a level loaded. It now keeps counting
+  whenever a menu page loads, on the black screen and between folder pages.
 - **Fixed (N64):** opening the item list on the mission screen (and the mode
   screen) drew a white bar across it and past its right edge. While the list
   was open, the screen underneath skipped its own update, and that update

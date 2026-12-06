@@ -2995,13 +2995,22 @@ Gfx *randoTimerRender(Gfx *gdl)
  * still there. Without a frame drawn since the last call this changes
  * nothing: the loading screen already has what it needs, or there is no
  * timer to keep (menus, intro, timer off; the font may not even be loaded). */
-void randoStageEnding(void)
+static void loadScreenArm(s32 menu)
 {
     RandoLoadScreen *L = &g_randoLoad;
     s32 i, k, bytes;
 
     if (!s_timerShown)
     {
+        if (!menu && L->state == 1 && L->menu)
+        {
+            /* a menu page's init started a stage with no frame drawn since:
+             * the load reuses the stage heap (the menus' buffer included),
+             * so it becomes a stage's loading screen */
+            L->menu = FALSE;
+            L->cleared = FALSE;
+            L->drawnW = 0;
+        }
         return;
     }
     s_timerShown = FALSE;   /* the next stage must draw it again before this copies again */
@@ -3038,9 +3047,26 @@ void randoStageEnding(void)
     L->ms = shownRunMs();
     L->since = osGetTime();   /* timerFold left under a millisecond uncounted */
     L->wait = 0;
-    L->cleared = FALSE;
+    L->menu = menu;
+    L->menuFb = (u32)ptr_menu_videobuffer & 0x1FFFFFFF;
+    L->cleared = menu;   /* a menu page keeps its picture: only the timer is redrawn */
     L->drawnW = 0;
     L->state = 1;
+}
+
+void randoStageEnding(void)
+{
+    loadScreenArm(FALSE);
+}
+
+/* front.c menu_init, before a menu page's init: some load from the cartridge
+ * for a second or more (the folder, Bond's picture, the briefing), and the
+ * game draws no frames meanwhile. The timer keeps counting on the picture
+ * already on screen (usually the black between pages) instead of freezing
+ * there; the next frame drawn takes over again. */
+void randoMenuLoading(void)
+{
+    loadScreenArm(TRUE);
 }
 
 static s32 eepReady(void)

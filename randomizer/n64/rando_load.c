@@ -210,7 +210,9 @@ void randoLoadRetrace(void)
     {
         return;
     }
-    if (++L->wait < 3)   /* the stage's last frame is still being shown */
+    /* the stage's last frame is still being shown; a menu page's init is
+     * usually quick, and the game's next frame then takes over by itself */
+    if (++L->wait < (L->menu ? 10 : 3))
     {
         return;
     }
@@ -233,12 +235,21 @@ void randoLoadRetrace(void)
     {
         return;
     }
-    if (w != L->drawnW)   /* new size: everything goes black again */
+    if (w != L->drawnW)   /* new size: everything goes black again (not on a menu page) */
     {
-        L->cleared = FALSE;
+        L->cleared = L->menu;
         L->drawnW = w;
     }
-    if (!ours || phys + (u32)(w * h * 2) > lo + sizeof(cfb_16))
+    if (L->menu)
+    {
+        /* a menu page loading: the stage heap stays as it is, so the menus'
+         * own buffer is drawn into as well, and nothing is blanked or swapped */
+        if (ours ? phys + (u32)(w * h * 2) > lo + sizeof(cfb_16) : phys != L->menuFb)
+        {
+            return;
+        }
+    }
+    else if (!ours || phys + (u32)(w * h * 2) > lo + sizeof(cfb_16))
     {
         /* showing a stage-heap buffer: blank one of ours and show that instead */
         fbClear(K1(cfb_16[0]), w * h);
