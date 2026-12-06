@@ -2995,11 +2995,29 @@ Gfx *randoTimerRender(Gfx *gdl)
  * still there. Without a frame drawn since the last call this changes
  * nothing: the loading screen already has what it needs, or there is no
  * timer to keep (menus, intro, timer off; the font may not even be loaded). */
+/* The menus' last frame is out and the level picked on them loads next (the
+ * briefing's mission, solo, on a seed). */
+static s32 runLevelLoadsNext(void)
+{
+    return s_level < 0 && current_menu == MENU_RUN_STAGE && get_selected_num_players() < 2 && randoActive()
+        && briefingpage >= 0 && mission_folder_setup_entries[briefingpage].stage_id == selected_stage;
+}
+
 static void loadScreenArm(s32 menu)
 {
     RandoLoadScreen *L = &g_randoLoad;
     s32 i, k, bytes;
 
+    if (!menu && !(s_save.runflags & (RUN_STARTED | RUN_NOTIMER)) && runLevelLoadsNext())
+    {
+        /* the run's first level: the run starts as its black screen does
+         * (randoStageLoad would start it a moment later, as the load begins),
+         * and the black screen shows the timer from 0 like every later level's,
+         * instead of it first appearing with the intro. The menus' font is
+         * still loaded. */
+        runStart();
+        s_timerShown = timerWanted();
+    }
     if (!s_timerShown)
     {
         if (!menu && L->state == 1 && L->menu)

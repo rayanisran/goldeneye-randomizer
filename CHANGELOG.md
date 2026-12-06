@@ -32,7 +32,8 @@ again, then make the ROM with *Save Seed as ROM*.
   width, so the time no longer wobbles as it counts, and the thin "1"s no
   longer run into their neighbours (most visible in the pause menu).
 - **Changed:** the run timer starts as the first level begins loading (the
-  black screen after picking it), not when Bond can first move, and it stops
+  black screen after picking it, where it now shows from 0:00.0 on N64 too,
+  instead of first appearing with the intro), not when Bond can first move, and it stops
   as the screen fades into Cradle's ending, not after the ending and the
   credits. It only stops there with every objective done and Bond alive; the
   run is cut back to that moment once the game counts Cradle as completed.
