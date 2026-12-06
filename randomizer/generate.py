@@ -42,7 +42,7 @@ DROP_AMMO = 5                  # default rounds in a gun a guard drops (race-cod
 DROP_AMMO_RANGE = range(1, 31)
 GOALS = ("codes", "all")                 # race-code bit 12
 GOAL_LABELS = {"codes": f"Find the {CODE_WORD} code letter keycards", "all": "Beat every level"}
-LOGIC_VERSION = 16            # bump whenever generation can change for the same code
+LOGIC_VERSION = 17            # bump whenever generation can change for the same code
 DIFFS = ("agent", "secret", "00agent", "ltk", "dltk")   # ltk/dltk: the game's 007 mode, fixed settings
 DIFF_CHARS = "ASOLD"
 ORIGINAL_SAME_LEVEL_WEIGHT = 0.04   # the same target there: few spots per level, so lower
@@ -549,7 +549,10 @@ def original_spots(pool, homes, world, diff, enabled):
             sp = dataclasses.replace(sp, skip=skip)
         spots.append(sp)
         own[it.key] = sp
-    return spots, own
+    # Bunker 2's six throwing knives lie in one pile: one spot, not six. Counted
+    # six times, a second item put there replaced the first, which was then
+    # placed nowhere and stayed where the original game has it (about 1 seed in 30).
+    return list(dict.fromkeys(spots)), own
 
 
 def swap_in(rng, item, placement, rest, homes, own, filler_keys, prog_keys):
@@ -739,6 +742,14 @@ def to_seedfile(res):
             ammotype=ammo[it.ammo[0]] if it.ammo else 0,
             ammo=home["armour"] if it.pickup == "Armour" else it.ammo[1] if it.ammo else 0,   # armor: percent
             keybit=SP[it.clearance] if it.clearance else it.letter if it.letter >= 0 else it.newlock_bit))
+
+    # ammo that is part of an item now: listed as placed nowhere, so the original doesn't load
+    for it in POOL:
+        for rec in it.bundle if it.key in homes else ():
+            seed.items.append(seedfile.SeedItem(
+                home=SP[it.home], rectype=8, homerec=rec, model=props[homes[it.key]["model"]], weaponnum=-1,
+                kind=seedfile.KIND_PICKUP, place=seedfile.NO_LEVEL, mode=seedfile.MODE_PAD, ref=0,
+                flags=0, flags2=0, name=""))
 
     guns, rounds = res["loadout"]
     seed.loadout = [(0, items[g], 0) for g in guns] + [(1, ammo["AMMO_9MM"], rounds)]

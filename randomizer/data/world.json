@@ -41,8 +41,9 @@
    "ITEM_DATATHIEF": 55,
    "ITEM_DOORDECODER": 38,
    "ITEM_EXPLOSIVEFLOPPY": 50,
-   "ITEM_GOLDENEYEKEY": 61,
+   "ITEM_FNP90": 14,
    "ITEM_GOLDENGUN": 19,
+   "ITEM_GRENADE": 26,
    "ITEM_GRENADELAUNCH": 24,
    "ITEM_KEYANALYSERCASE": 46,
    "ITEM_M16": 13,
@@ -63,6 +64,7 @@
    "ITEM_WPPKSIL": 5
   },
   "props": {
+   "PROP_AMMO_CRATE2": 4,
    "PROP_AMMO_CRATE3": 5,
    "PROP_BODYARMOUR": 115,
    "PROP_BODYARMOURVEST": 116,
@@ -77,8 +79,9 @@
    "PROP_CHRDATTAPE": 272,
    "PROP_CHRDOORDECODER": 234,
    "PROP_CHRDOSSIERRED": 270,
+   "PROP_CHRFNP90": 197,
    "PROP_CHRGOLDEN": 208,
-   "PROP_CHRGOLDENEYEKEY": 248,
+   "PROP_CHRGRENADE": 196,
    "PROP_CHRGRENADELAUNCH": 185,
    "PROP_CHRKALASH": 184,
    "PROP_CHRKEYANALYSERCASE": 241,
@@ -87,7 +90,6 @@
    "PROP_CHRM16": 188,
    "PROP_CHRMAP": 260,
    "PROP_CHRMICROCODE": 264,
-   "PROP_CHRMICROFILM": 263,
    "PROP_CHRMP5K": 189,
    "PROP_CHRPLANS": 256,
    "PROP_CHRPLASTIQUE": 273,
@@ -97,8 +99,10 @@
    "PROP_CHRSTAFFLIST": 271,
    "PROP_CHRTHROWKNIFE": 209,
    "PROP_CHRTIMEDMINE": 201,
+   "PROP_CHRTT33": 205,
    "PROP_CHRVIDEOTAPE": 275,
    "PROP_CHRWEAPONCASE": 242,
+   "PROP_CHRWPPK": 191,
    "PROP_CHRWPPKSIL": 204,
    "PROP_SWIPE_CARD2": 86
   }
@@ -7439,20 +7443,6 @@
      "model": "PROP_CHRMP5K",
      "pad": 321,
      "type": "Collectable"
-    },
-    {
-     "diffs": [
-      "agent",
-      "secret",
-      "00agent"
-     ],
-     "flags1": 1073741825,
-     "flags2": 0,
-     "idx": 133,
-     "item": "ITEM_ROCKETLAUNCH",
-     "model": "PROP_CHRROCKETLAUNCH",
-     "pad": 326,
-     "type": "Collectable"
     }
    ],
    "record_tags": {},
@@ -12486,20 +12476,6 @@
      "model": "PROP_BODYARMOUR",
      "pad": 252,
      "type": "Armour"
-    },
-    {
-     "diffs": [
-      "agent",
-      "secret",
-      "00agent"
-     ],
-     "flags1": 1073741825,
-     "flags2": 0,
-     "idx": 139,
-     "item": "ITEM_GRENADELAUNCH",
-     "model": "PROP_CHRGRENADELAUNCH",
-     "pad": 273,
-     "type": "Collectable"
     }
    ],
    "record_tags": {},
@@ -12903,22 +12879,7 @@
      "partner": 182
     }
    ],
-   "pickups": [
-    {
-     "diffs": [
-      "agent",
-      "secret",
-      "00agent"
-     ],
-     "flags1": 1073741825,
-     "flags2": 0,
-     "idx": 110,
-     "item": "ITEM_GRENADELAUNCH",
-     "model": "PROP_CHRGRENADELAUNCH",
-     "pad": 23,
-     "type": "Collectable"
-    }
-   ],
+   "pickups": [],
    "record_tags": {},
    "safes": [
     {
@@ -13831,7 +13792,32 @@
    "free_key_bits": [],
    "guard_tags": {},
    "lock_doors": [],
-   "pickups": [],
+   "pickups": [
+    {
+     "diffs": [
+      "agent"
+     ],
+     "flags1": 32768,
+     "flags2": 224,
+     "idx": 79,
+     "inside": 78,
+     "item": "ITEM_FNP90",
+     "model": "PROP_CHRFNP90",
+     "type": "Collectable"
+    },
+    {
+     "diffs": [
+      "secret"
+     ],
+     "flags1": 32768,
+     "flags2": 208,
+     "idx": 80,
+     "inside": 78,
+     "item": "ITEM_TT33",
+     "model": "PROP_CHRTT33",
+     "type": "Collectable"
+    }
+   ],
    "record_tags": {},
    "safes": [],
    "spots": [
@@ -15059,6 +15045,20 @@
    "model": "PROP_CHRKEYBOLT",
    "type": "Key"
   },
+  "archives_pp7": {
+   "diffs": [
+    "agent",
+    "secret",
+    "00agent"
+   ],
+   "flags1": 1073741825,
+   "flags2": 0,
+   "idx": 243,
+   "item": "ITEM_WPPK",
+   "model": "PROP_CHRWPPK",
+   "pad": 207,
+   "type": "Collectable"
+  },
   "archives_safe_key": {
    "diffs": [
     "agent",
@@ -15306,6 +15306,20 @@
    "pad": 341,
    "type": "StandardProp"
   },
+  "depot_rocket_launcher": {
+   "diffs": [
+    "agent",
+    "secret",
+    "00agent"
+   ],
+   "flags1": 1073741825,
+   "flags2": 0,
+   "idx": 133,
+   "item": "ITEM_ROCKETLAUNCH",
+   "model": "PROP_CHRROCKETLAUNCH",
+   "pad": 326,
+   "type": "Collectable"
+  },
   "depot_safe_key": {
    "diffs": [
     "agent",
@@ -15373,6 +15387,32 @@
    "pad": 147,
    "type": "Collectable"
   },
+  "runway_grenades_1": {
+   "diffs": [
+    "agent",
+    "secret",
+    "00agent"
+   ],
+   "flags1": 1,
+   "flags2": 0,
+   "idx": 97,
+   "model": "PROP_AMMO_CRATE3",
+   "pad": 3,
+   "type": "AmmoBox"
+  },
+  "runway_grenades_2": {
+   "diffs": [
+    "agent",
+    "secret",
+    "00agent"
+   ],
+   "flags1": 1,
+   "flags2": 0,
+   "idx": 98,
+   "model": "PROP_AMMO_CRATE3",
+   "pad": 25,
+   "type": "AmmoBox"
+  },
   "runway_ignition_key": {
    "diffs": [
     "agent",
@@ -15385,6 +15425,19 @@
    "model": "PROP_CHRKEYYALE",
    "pad": 80,
    "type": "Key"
+  },
+  "runway_timed_mines": {
+   "diffs": [
+    "agent",
+    "secret",
+    "00agent"
+   ],
+   "flags1": 1,
+   "flags2": 0,
+   "idx": 99,
+   "model": "PROP_AMMO_CRATE2",
+   "pad": 24,
+   "type": "AmmoBox"
   },
   "silo_circuit_1": {
    "diffs": [
@@ -15515,6 +15568,34 @@
    "model": "PROP_CHRBLACKBOX",
    "pad": 22,
    "type": "StandardProp"
+  },
+  "streets_grenade_launcher": {
+   "diffs": [
+    "agent",
+    "secret",
+    "00agent"
+   ],
+   "flags1": 1073741825,
+   "flags2": 0,
+   "idx": 139,
+   "item": "ITEM_GRENADELAUNCH",
+   "model": "PROP_CHRGRENADELAUNCH",
+   "pad": 273,
+   "type": "Collectable"
+  },
+  "surface1_grenade_launcher": {
+   "diffs": [
+    "agent",
+    "secret",
+    "00agent"
+   ],
+   "flags1": 1073741825,
+   "flags2": 0,
+   "idx": 110,
+   "item": "ITEM_GRENADELAUNCH",
+   "model": "PROP_CHRGRENADELAUNCH",
+   "pad": 23,
+   "type": "Collectable"
   },
   "surface1_large_key": {
    "diffs": [

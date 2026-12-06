@@ -119,11 +119,16 @@ PICKUP_WEAPONS = {"ITEM_KNIFE", "ITEM_THROWKNIFE", "ITEM_WPPK", "ITEM_WPPKSIL", 
                   "ITEM_SILVERWPPK", "ITEM_GOLDWPPK", "ITEM_LASER", "ITEM_GRENADELAUNCH", "ITEM_ROCKETLAUNCH",
                   "ITEM_GRENADE", "ITEM_TIMEDMINE", "ITEM_PROXIMITYMINE", "ITEM_REMOTEMINE"}
 
+# Shuffled although they lie in a crate: single guns, not a crate full of them
+# (record index per level)
+EXTRA_PICKUPS = {"train": {79, 80}}   # the RC-P90 (Agent only) and the DD44 (Secret Agent only)
+
 
 def _pickups(cat, pool_recs):
     by_idx = {o["idx"]: o for o in cat["objects"]}
     out = []
     for o in cat["objects"]:
+        extra = o["idx"] in EXTRA_PICKUPS.get(cat["level"], ())
         if o["type"] not in ("Armour", "Collectable") or o["idx"] in pool_recs or o.get("tags") \
                 or o.get("uncollectable") or o.get("held_by_guard") is not None or not o.get("diffs"):
             continue
@@ -132,7 +137,7 @@ def _pickups(cat, pool_recs):
         # on the floor, or set on something other than a crate (Caverns' pair of
         # AR33s on two monitors); crates full of guns stay as they are
         container = by_idx.get(o.get("inside"), {})
-        if o.get("pad") is None and (not container or "CRATE" in (container.get("model") or "")):
+        if o.get("pad") is None and not extra and (not container or "CRATE" in (container.get("model") or "")):
             continue
         rec = {k: o[k] for k in ("idx", "type", "model", "item", "flags1", "flags2", "diffs", "pad", "inside")
                if o.get(k) is not None}

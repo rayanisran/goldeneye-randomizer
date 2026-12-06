@@ -43,6 +43,7 @@ class Item:
     newlock_bit: int = 0       # key for a new lock: its level's door opens with this key bit
     clearance: str = None      # mission clearance: opens this level
     letter: int = -1           # code letter: its place in the code word (Cradle goal)
+    bundle: tuple = ()         # records lying beside it in the original (its ammo), part of the item now
     pickup: str = None         # a level's own body armor / floor weapon ("Armour", "Collectable")
 
     def capabilities(self):
@@ -133,6 +134,28 @@ POOL = [
     Item("control_remote_mines", "8 remote mines", "control", Rec("AmmoBox", model="PROP_AMMO_CRATE3"),
          weapon="ITEM_REMOTEMINE", model="PROP_CHRREMOTEMINE", ammo=("AMMO_REMOTEMINE", 8),
          gives=("remote_mines", "explosives"), progression=False),
+    # Runway's three ammo boxes. Picking one up as a weapon gives 1 by itself, so
+    # the pack adds 4. No "explosives": 5 can't be relied on for Control's 6
+    # mainframes, so the logic never counts on them.
+    *[Item(f"runway_grenades_{n + 1}", "5 grenades", "runway", Rec("AmmoBox", model="PROP_AMMO_CRATE3", nth=n),
+           weapon="ITEM_GRENADE", model="PROP_CHRGRENADE", ammo=("AMMO_GRENADE", 4), progression=False)
+      for n in range(2)],
+    Item("runway_timed_mines", "5 timed mines", "runway", Rec("AmmoBox", model="PROP_AMMO_CRATE2"),
+         weapon="ITEM_TIMEDMINE", model="PROP_CHRTIMEDMINE", ammo=("AMMO_TIMEDMINE", 4), progression=False),
+    # Empty guns with their ammo beside them in the original: one item, the gun
+    # and that ammo. Ammo further away (Surface's other three boxes) stays.
+    Item("surface1_grenade_launcher", "a grenade launcher, 6 rounds", "surface1",
+         Rec("Collectable", item="ITEM_GRENADELAUNCH"), weapon="ITEM_GRENADELAUNCH",
+         ammo=("AMMO_GRENADEROUND", 6), bundle=(111,), progression=False),
+    Item("streets_grenade_launcher", "a grenade launcher, 6 rounds", "streets",
+         Rec("Collectable", item="ITEM_GRENADELAUNCH"), weapon="ITEM_GRENADELAUNCH",
+         ammo=("AMMO_GRENADEROUND", 6), bundle=(140,), progression=False),
+    Item("depot_rocket_launcher", "a rocket launcher, 3 rockets", "depot",
+         Rec("Collectable", item="ITEM_ROCKETLAUNCH"), weapon="ITEM_ROCKETLAUNCH",
+         ammo=("AMMO_ROCKETS", 3), bundle=(119, 120, 121), progression=False),
+    # on the interrogation table (tagged, but no script or objective uses the tags)
+    Item("archives_pp7", "a PP7 and its magazine", "archives", Rec("Collectable", item="ITEM_WPPK"),
+         weapon="ITEM_WPPK", ammo=("AMMO_9MM", 10), bundle=(245,), progression=False),
     _ld("facility_remote_mines", "5 remote mines", "facility", "ITEM_REMOTEMINE", "PROP_CHRREMOTEMINE",
         ("AMMO_REMOTEMINE", 5), gives=("remote_mines", "explosives"), progression=False),
     _ld("jungle_remote_mines", "6 remote mines", "jungle", "ITEM_REMOTEMINE", "PROP_CHRREMOTEMINE",

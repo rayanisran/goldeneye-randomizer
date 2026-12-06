@@ -12,6 +12,26 @@ Downloads are on the [releases page](https://github.com/rayanisran/goldeneye-ran
 - **r6.1, r6.2, …** Hotfixes. They keep every race code and save working, so
   r6.1 can race r6.
 
+## [r7](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r7) (2026-12-06)
+
+New race codes (logic version 17): everyone in a race needs r7. The game itself
+is unchanged, so an N64 base ROM made for r6.6 still works.
+
+- **More items shuffled:**
+  - Runway's two boxes of 5 grenades and its box of 5 timed mines. They are
+    listed with the other items, like Control's remote mines. The logic never
+    counts on them.
+  - Archives' PP7 on the interrogation table, with its magazine.
+  - The gun in Train's crate: the RC-P90 on Agent, the DD44 on Secret Agent
+    (there is none on 00 Agent, as in the original game).
+- **Guns and the ammo beside them are one item.** The two grenade launchers
+  were found empty, their 6 rounds left behind in Surface and Streets, and so
+  was Depot's rocket launcher without its 3 rockets. Gun and ammo now move
+  together and are shown in the item list. Other ammo stays where it is.
+- **Fixed (original locations):** in about 1 seed in 30 a few items were
+  placed nowhere and stayed where the original game has them. Bunker 2's pile
+  of six throwing knives counted as six places instead of one.
+
 ## [r6.6](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r6.6) (2026-12-06)
 
 Race codes and saves are the same as r6: r6.6 races every r6 release, except

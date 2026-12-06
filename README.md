@@ -53,10 +53,11 @@ No ROM and no game data are included. You need your own *GoldenEye 007*
   (16, or 14 without the bonus levels) and the code letters. Any of them
   can end up in any level.
 - **Body armor and guns:** each level's own body armor and the guns lying
-  in the open are shuffled too, so a rocket launcher can turn up in
+  in the open are shuffled too, so a sniper rifle can turn up in
   Facility. They're never required. There are about 74 on Agent, 58 on
-  Secret Agent and 43 on 00 Agent (harder difficulties have less armor).
-  Extra mine packs are placed as well. Grenades the levels' scripts use
+  Secret Agent and 42 on 00 Agent (harder difficulties have less armor).
+  Extra mine and grenade packs, and the launchers
+  with their ammo, are placed as well. Grenades the levels' scripts use
   stay where they are.
 - **Where items go:** at a hiding spot in a level, carried by a guard (kill
   them to get it), inside a safe, in your start loadout for that level (like
@@ -94,7 +95,7 @@ All settings are in the launcher and are part of the race code.
 | **Difficulty** | Agent / Secret Agent / 00 Agent / LTK / DLTK | The game difficulty. Harder difficulties have more objectives and so need more items (00 Agent Dam and Frigate each use up a bug, for example). **LTK** and **DLTK** are the game's 007 mode on 00 Agent's levels, with fixed enemy settings so every racer plays the same: LTK has enemy health 0 (one shot kills) and enemy damage, accuracy and reaction speed at maximum; DLTK has all four at maximum. The game's difficulty page only offers the seed's difficulty. |
 | **Logic** | Easy / Advanced | Which tricks a seed is allowed to *require*. **Easy:** none. **Advanced:** known skips (Facility scientists opening keycard doors, guards opening the doors in Silo, Bunker 1 and Aztec, the Bunker 2 cell warp, Caverns blast doors A and B, Surface 2's comms objective done with any explosive, leaving the Archives interrogation room without the key, Train's door key). (Race codes from before this change may say Normal: it's the same logic.) Each seed relies on a random ~55% of its tier's tricks. The rest still work, the generator just never counts on them. The spoiler log lists which ones a seed may need. |
 | **Goal** | Satellite codes / Beat every level | **Satellite codes:** J A N U S and the GoldenEye Key open Cradle. **Beat every level:** every other level beaten and the GoldenEye Key open Cradle. Clearances are in both. |
-| **Item locations** | Anywhere / Original locations only (default) | **Anywhere:** spots all over the level (dead ends, side rooms, interiors) and any armed guard. **Original:** items go only where the original game has an item: the keys, documents and gadgets, the guards who carry them, the safes, and every body armor and gun lying in the open (about 110 places on Agent, 95 on Secret Agent, 82 on 00 Agent). There are more items than places, since clearances and code letters have no place of their own: needed items always get one, and the spare body armor and guns that don't fit are left out of the run (listed at the end of the spoiler log). |
+| **Item locations** | Anywhere / Original locations only (default) | **Anywhere:** spots all over the level (dead ends, side rooms, interiors) and any armed guard. **Original:** items go only where the original game has an item: the keys, documents and gadgets, the guards who carry them, the safes, and every body armor and gun lying in the open (about 118 places on Agent, 101 on Secret Agent, 86 on 00 Agent). There are more items than places, since clearances and code letters have no place of their own: needed items always get one, and the spare body armor and guns that don't fit are left out of the run (listed at the end of the spoiler log). |
 | **Include Aztec and Egyptian** | on / off | Adds the two bonus levels (and their items) to the run. |
 | **Hide items inside crates and barrels (boxsanity)** | on / off | Crates and barrels can hold items too. Shoot them open. |
 | **Rounds in a gun a guard drops** | 1-30 (default 5) | Ammo in a gun picked up from a guard, the same on every difficulty. Guns lying in the level keep their usual amount. |
@@ -187,7 +188,7 @@ codes, advanced logic, Agent):
 
 ```bash
 python -m randomizer.n64rom --base randomizer/n64/build/ge007-rando-base.z64 --out rando.z64 --spoiler spoiler.txt
-python -m randomizer.n64rom --base ... --out rando.z64 --race 16-e978-A3-4FNP1QRP
+python -m randomizer.n64rom --base ... --out rando.z64 --race 17-4a46-A3-4FNP1QRP
 ```
 
 `python -m randomizer.n64.validate --base ... --emulator <mupen64plus folder>`
@@ -196,7 +197,7 @@ boots every level of a few seeds in Mupen64Plus and checks each one runs.
 ## Racing
 
 1. One player sets up a seed and presses **Copy race code**. A code looks like
-   `16-e978-A3-4FNP1QRP` and holds the randomizer version, the world-data
+   `17-4a46-A3-4FNP1QRP` and holds the randomizer version, the world-data
    fingerprint, all the settings and the seed.
 2. The other players paste it under **Race** and press **Load race seed**.
 3. Before you start, everyone compares the four **check words** (for
@@ -228,7 +229,7 @@ and `data/` on its own. Seeds can also be made without the GUI:
 
 ```sh
 python -m randomizer.generate --difficulty secret --logic normal --containers --goal codes
-python -m randomizer.generate --race 16-e978-A3-4FNP1QRP
+python -m randomizer.generate --race 17-4a46-A3-4FNP1QRP
 ```
 
 Seed files land in `data/rando/` (`seed.bin` for the game,
