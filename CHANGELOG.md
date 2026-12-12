@@ -12,6 +12,18 @@ Downloads are on the [releases page](https://github.com/rayanisran/goldeneye-ran
 - **r6.1, r6.2, …** Hotfixes. They keep every race code and save working, so
   r6.1 can race r6.
 
+## r7.1 (not released yet)
+
+Race codes are the same as r7.
+
+N64 ROM changes need a fresh base ROM: run `randomizer/n64/build_base.sh`
+again, then make the ROM with this version's *Save Seed as ROM*. A run already
+started on the N64 starts over.
+
+- **Fixed (N64):** progress was lost at power-off on flash carts that pick the
+  save type from the game's ID. The ROM now keeps GoldenEye's own ID and saves
+  in the same chip as the original game.
+
 ## [r7](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r7) (2026-12-06)
 
 New race codes (logic version 17): everyone in a race needs r7. The game itself

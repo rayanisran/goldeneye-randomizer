@@ -121,6 +121,12 @@ void randoUseExpansionPak(void);
  * n64rom.py); `scratch` (a save_data) holds the result. Returns the save to
  * load the settings from. */
 void *randoDefaultSettings(void *save, void *scratch);
+/* N64, file2.c: the folders without their best times, and the one set of times
+ * they share. Makes room for the run in the game's own 4K EEPROM. */
+struct save_data;
+void randoFoldersRead(struct save_data *saves);
+void randoFolderWrite(struct save_data *save, s32 slot);
+struct save_data *randoTimes(void);
 /* N64 front.c: the item list on the menus (L/R, like the PC overlay's).
  * Update returns TRUE while it is open: the menu underneath still runs its
  * frame, with the controllers reading idle (g_joyRandoMute, joy.c); Render

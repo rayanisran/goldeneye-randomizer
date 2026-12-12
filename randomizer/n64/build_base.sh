@@ -1,8 +1,9 @@
 #!/bin/bash
 # The randomizer's N64 base ROM, built on Linux or WSL:
 #   the original decomp (commit ef209c11, which builds byte-identical to the US ROM)
-#   + game.patch (the randomizer's hooks into the game, 16K EEPROM support in the
-#     1997 libultra, room for its data in the compressed data segment, linker entries)
+#   + game.patch (the randomizer's hooks into the game, the folders' saves made
+#     smaller so a run fits in the same chip, room for its data in the compressed
+#     data segment, linker entries)
 #   + src/game/rando.c and rando.h from this repo,
 #   + rando_load.c (the timer while a stage loads), linked with the boot code,
 # compiled with the IDO 5.3 recompilation the decomp uses.
@@ -30,6 +31,8 @@ fi
 if [ "$(sha1sum < "$ROM" | cut -c1-40)" != "$ROM_SHA1" ]; then
     echo "$ROM is not the GoldenEye 007 US ROM (.z64, sha1 $ROM_SHA1)"; exit 1
 fi
+ROM=$(realpath "$ROM")      # the build runs in $WORK
+OUT=$(realpath -m "$OUT")
 
 # the original decomp (its history is in the randomizer repo)
 if [ ! -d "$WORK/.git" ]; then
@@ -74,6 +77,10 @@ fi
 
 mkdir -p "$(dirname "$OUT")"
 cp build/u/ge007.u.z64 "$OUT"
+# n64rom.py's BASE_STAMP, where the seed goes. It also makes the file too big for
+# the launchers up to r7: their ROMs wouldn't save on this base.
+truncate -s $((0xFF0000)) "$OUT"
+printf 'GERB\0\0\0\2' >> "$OUT"
 echo "$OUT (compressed data $RZ of $DATA_ROOM bytes)"
 rm -f src/rando_load.c
 git checkout -q -f "$UPSTREAM"

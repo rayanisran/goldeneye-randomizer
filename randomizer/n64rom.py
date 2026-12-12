@@ -7,9 +7,9 @@ randomizer/n64/build_base.sh) plus a seed.
 
 The ROM is padded to 16 MB. The seed goes at SEED_ROM; the game reads its own
 developer token string at TOKEN_ROM (test ROMs use it to boot straight into a
-level and to log to the IS-Viewer port; normal ROMs leave it empty). The
-header asks for a 16K EEPROM ("ED" homebrew header): the game's own saves fill
-the 4K chip it shipped with.
+level and to log to the IS-Viewer port; normal ROMs leave it empty). The game
+ID stays GoldenEye's own: flash carts pick the save chip by it, and the run is
+saved in that chip (rando.c, "the save chip").
 """
 
 import argparse
@@ -25,6 +25,7 @@ TOKEN_ROM = 0xFFB000     # the game's tokenReadIo address
 TOKEN_LEN = 160 * 4
 OPT_GLOW_ITEMS = 0x04    # seed options byte (rando.c OPT_GLOW_ITEMS)
 BASE_NAME = "ge007-rando-base.z64"
+BASE_STAMP = b"GERB\0\0\0\2"   # build_base.sh, at SEED_ROM: runs are saved in the 4K EEPROM
 
 # Default game settings (the watch's options), used by every save the player
 # hasn't changed. "GEDF", u16 options, u8 music volume, u8 sound volume
@@ -91,8 +92,8 @@ def check(rom):
     crc = cic6102_crc(rom)
     if (int.from_bytes(rom[0x10:0x14], "big"), int.from_bytes(rom[0x14:0x18], "big")) != crc:
         out.append("boot checksum wrong")
-    if rom[0x3C:0x3E] != b"ED" or rom[0x3F] >> 4 != 2:
-        out.append("header doesn't ask for a 16K EEPROM")
+    if rom[0x3B:0x3F] != b"NGEE":
+        out.append("the game ID isn't GoldenEye's: flash carts wouldn't save")
     if rom[SEED_ROM:SEED_ROM + 4] != b"GERS":
         out.append("no seed")
     return out
@@ -103,8 +104,10 @@ def patch(base, seed_blob, tokens="", defaults=None):
     the launcher's N64 settings (None = N64_DEFAULTS)."""
     if base[:4] != b"\x80\x37\x12\x40":
         raise ValueError("base ROM must be big-endian (.z64)")
-    if len(base) > SEED_ROM:
-        raise ValueError(f"base ROM too big ({len(base):#x}): it would overlap the seed")
+    if base[SEED_ROM:] != BASE_STAMP:
+        raise ValueError("this base ROM is from an older version, and its progress wouldn't be saved. "
+                         "Build it again with randomizer/n64/build_base.sh")
+    base = base[:SEED_ROM]
     if len(seed_blob) > TOKEN_ROM - SEED_ROM:
         raise ValueError(f"seed too big ({len(seed_blob)} bytes)")
     if len(tokens) >= TOKEN_LEN:
@@ -116,8 +119,6 @@ def patch(base, seed_blob, tokens="", defaults=None):
     rom[TOKEN_ROM:TOKEN_ROM + TOKEN_LEN] = tokens.encode("ascii").ljust(TOKEN_LEN, b"\0")
     block = defaults_block(defaults)
     rom[DEFAULTS_ROM:DEFAULTS_ROM + len(block)] = block
-    rom[0x3C:0x3E] = b"ED"          # advanced homebrew header: game ID
-    rom[0x3F] = 0x20                # save type 2 = 16K EEPROM
     crc1, crc2 = cic6102_crc(rom)   # unchanged (it covers 0x1000-0x101000), kept honest anyway
     rom[0x10:0x14] = crc1.to_bytes(4, "big")
     rom[0x14:0x18] = crc2.to_bytes(4, "big")

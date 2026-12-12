@@ -296,7 +296,7 @@ static char s_invNames[RANDO_MAX_ITEMS][RANDO_NAME_LEN];   /* watch names of add
 
 static s32 randoIoLoadSeed(u8 *buf, s32 max);
 #ifndef PORT
-static s32 randoSaveMissing(void);   /* N64: no 16K EEPROM, progress can't be kept */
+static s32 randoSaveMissing(void);   /* N64: no EEPROM, progress can't be kept */
 static s32 s_logOn;                  /* test ROM token -rlog */
 static s32 s_ramLog;                 /* test ROM token -rram: the log goes to RAM_LOG (emulators without IS-Viewer) */
 static s32 s_unlockAll;              /* test ROM token -runlock: every level open */
@@ -2628,9 +2628,8 @@ s32 randoTexturePoolBytes(s32 bytes)
 }
 #else
 /* N64: the seed sits in the ROM at RANDO_SEED_ROM (randomizer/n64/patch_rom.py
- * puts it there). Progress goes to EEPROM blocks 64 and up: the game's own
- * saves fill a 4K chip, so the ROM header asks for a 16K one (flashcarts and
- * emulators that read the homebrew header give it; others need it set). */
+ * puts it there). Progress goes into the 4K EEPROM the game always had, next
+ * to its own saves ("the save chip" below). */
 #include <stdarg.h>
 #include <PR/rcp.h>
 #include "joy.h"
@@ -2648,11 +2647,6 @@ static struct
     u8 music, sfx;
     u8 timer;       /* flags byte 0x01: show the run timer */
 } s_defaults;
-#define RANDO_EEP_BLOCK  64
-#define RANDO_EEP_16K    2          /* osEepromProbe: EEPROM_TYPE_16K */
-
-static RandoSave s_eepShadow;       /* what the EEPROM holds: only changed blocks are written */
-static s32 s_eepOk = -1;
 
 static void romRead(u8 *dst, u32 rom, s32 len)
 {
@@ -3154,13 +3148,75 @@ void randoMenuLoading(void)
     loadScreenArm(TRUE);
 }
 
+/* ---- the save chip ----
+ *
+ * GoldenEye's own chip: a 4K EEPROM, 64 blocks of 8 bytes. Flash carts pick
+ * the chip by the game's ID, so the ROM keeps GoldenEye's ID and can't count
+ * on a bigger one. The game fills it all, mostly with best times: 76 bytes in
+ * each of its 5 folder slots. Here the folders share one set of times, which
+ * leaves room for the run:
+ *
+ *   blocks 0-3     the game's own header
+ *   blocks 4-18    5 folder slots, 3 blocks each: all but the times
+ *   blocks 19-61   EepRun
+ */
+#define EEP_FOLDERS      4
+#define EEP_FOLDER_SIZE  24
+#define EEP_RUN          19
+
+typedef struct EepRun {
+    RandoSave run;
+    char timesMagic[4];         /* "TIM1" */
+    u8   times[sizeof(((save_data *)0)->times)];
+} EepRun;
+
+#define EEP_RUN_BLOCKS (sizeof(EepRun) / 8)
+typedef char eepRunFits[EEP_RUN + EEP_RUN_BLOCKS <= 64 && sizeof(EepRun) % 8 == 0 ? 1 : -1];
+
+void fileGenerateCRC(u8 *addressA, u8 *addressB, save_data *retval);   /* crc.c */
+
+static EepRun s_eep;
+static EepRun s_eepShadow;      /* what the EEPROM holds: only changed blocks are written */
+static s32 s_eepOk = -1;
+static save_data s_times;       /* only its times are used */
+
 static s32 eepReady(void)
 {
     if (s_eepOk < 0)
     {
-        s_eepOk = joyGamePakProbe() == RANDO_EEP_16K;
+        s_eepOk = joyGamePakProbe() != 0;
+        if (s_eepOk)
+        {
+            joyGamePakLongRead(EEP_RUN, (u8 *)&s_eepShadow, sizeof(s_eepShadow));
+            s_eep = s_eepShadow;
+            if (memcmp(s_eep.timesMagic, "TIM1", 4) == 0)
+            {
+                memcpy(s_times.times, s_eep.times, sizeof(s_eep.times));
+            }
+        }
     }
     return s_eepOk;
+}
+
+static void eepStore(void)
+{
+    s32 b;
+
+    if (!eepReady())
+    {
+        return;
+    }
+    memcpy(s_eep.timesMagic, "TIM1", 4);
+    memcpy(s_eep.times, s_times.times, sizeof(s_eep.times));
+    /* a block write stalls ~15 ms: a pickup changes one or two of them */
+    for (b = 0; b < (s32)EEP_RUN_BLOCKS; b++)
+    {
+        if (memcmp((u8 *)&s_eep + b * 8, (u8 *)&s_eepShadow + b * 8, 8) != 0)
+        {
+            memcpy((u8 *)&s_eepShadow + b * 8, (u8 *)&s_eep + b * 8, 8);
+            joyGamePakLongWrite(EEP_RUN + b, (u8 *)&s_eepShadow + b * 8, 8);
+        }
+    }
 }
 
 static s32 randoIoLoadSave(RandoSave *save)
@@ -3169,29 +3225,49 @@ static s32 randoIoLoadSave(RandoSave *save)
     {
         return FALSE;
     }
-    joyGamePakLongRead(RANDO_EEP_BLOCK, (u8 *)&s_eepShadow, sizeof(s_eepShadow));
-    *save = s_eepShadow;
+    *save = s_eep.run;
     return TRUE;
 }
 
 static void randoIoWriteSave(const RandoSave *save)
 {
-    s32 b;
+    s_eep.run = *save;
+    eepStore();
+}
 
-    if (!eepReady())
+save_data *randoTimes(void)
+{
+    eepReady();
+    return &s_times;
+}
+
+void randoFoldersRead(save_data *saves)
+{
+    u64 buf[EEP_FOLDER_SIZE / 8];
+    s32 i;
+
+    for (i = 0; i < 5; i++)
     {
-        return;
-    }
-    /* a block write stalls ~15 ms: a pickup changes one or two of the 32 */
-    for (b = 0; b < (s32)(sizeof(*save) / 8); b++)
-    {
-        if (memcmp((const u8 *)save + b * 8, (u8 *)&s_eepShadow + b * 8, 8) != 0)
-        {
-            memcpy((u8 *)&s_eepShadow + b * 8, (const u8 *)save + b * 8, 8);
-            joyGamePakLongWrite(RANDO_EEP_BLOCK + b, (u8 *)&s_eepShadow + b * 8, 8);
-        }
+        joyGamePakLongRead(EEP_FOLDERS + i * (EEP_FOLDER_SIZE / 8), (u8 *)buf, sizeof(buf));
+        bzero(&saves[i], sizeof(save_data));
+        memcpy(&saves[i], buf, sizeof(buf));
     }
 }
+
+/* the folder, then its new time if it has one */
+void randoFolderWrite(save_data *save, s32 slot)
+{
+    s32 head = (s32)(save->times - (u8 *)save);
+    u64 buf[EEP_FOLDER_SIZE / 8];
+
+    bzero(save->times, sizeof(save_data) - head);
+    fileGenerateCRC(&save->completion_bitflags, (u8 *)(save + 1), save);
+    memcpy(buf, save, sizeof(buf));
+    joyGamePakLongWrite(EEP_FOLDERS + slot * (EEP_FOLDER_SIZE / 8), (u8 *)buf, sizeof(buf));
+    eepStore();
+}
+
+/* ---- end of the save chip ---- */
 
 static s32 randoSaveMissing(void)
 {

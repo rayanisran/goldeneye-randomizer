@@ -161,10 +161,10 @@ compiled in, so it plays like the cartridge.
 
 - **Needs an Expansion Pak.** The randomizer's items and their models don't
   fit in the stock 4 MB; with the Pak the level heap moves to its extra 4 MB.
-- **Save type: 16K EEPROM.** The ROM header asks for it, and EverDrive OS 3.x
-  (X7, X5, X3, V3), SummerCart64, Mupen64Plus and ares pick it up. On an
-  EverDrive 2.5 or in Project64, set the save type to EEPROM 16K by hand.
-  Without it everything works, but progress only lasts until you switch off.
+- **Progress is saved on the cartridge**, for one seed at a time: starting
+  another seed's ROM on the same save replaces it. The ROM uses the same save
+  type as GoldenEye itself (4K EEPROM), so flash carts need no setup. The four
+  folders share their best times.
 - **Found-items list:** on the menus (mode, mission, difficulty and briefing
   screens), press **L** or **R**. **A** or **Z**: next page, **B**: previous
   page, **L** or **R**: close.

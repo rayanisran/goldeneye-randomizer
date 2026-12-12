@@ -830,8 +830,8 @@ class Launcher(tk.Tk):
         finally:
             self.config(cursor="")
         messagebox.showinfo(APP_TITLE, f"Saved {out}\n\nExperimental, not yet tested on a real N64. It needs an "
-                                       "Expansion Pak, and the save type set to EEPROM 16K (EverDrive OS 3.x "
-                                       "picks that up from the ROM). Items don't glow on the N64.")
+                                       "Expansion Pak. Progress is saved on the cartridge, for one seed at a "
+                                       "time. Items don't glow on the N64.")
 
     def open_n64_settings(self):
         """The watch's options for N64 ROMs: every save still on the game's

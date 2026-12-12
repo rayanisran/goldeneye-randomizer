@@ -438,7 +438,7 @@ index d350a263..0066e7d8 100644
      {
          var1 = solo_target_time_array[mission_folder_setup_entries[briefingpage].mission_num][selected_difficulty];
 diff --git a/src/game/file2.c b/src/game/file2.c
-index 004247dc..a48970a5 100644
+index 004247dc..e741ce7a 100644
 --- a/src/game/file2.c
 +++ b/src/game/file2.c
 @@ -8,6 +8,7 @@
@@ -449,7 +449,51 @@ index 004247dc..a48970a5 100644
  
  
  // bss
-@@ -628,6 +629,17 @@ STAGESTATUS fileIsStageUnlockedAtDifficulty(s32 foldernum, LEVEL_SOLO_SEQUENCE l
+@@ -81,7 +82,11 @@ void fileWriteSave(save_data *save)
+         if ( fileGamePakProbe())
+         {
+             fileGenerateCRC(&save->completion_bitflags, save + 1, save);
++#ifdef GE_RANDOMIZER
++            randoFolderWrite(save, (s32)(save - &saves[SAVESLOT1]));
++#else
+             joyGamePakLongWrite((((u32)((save - &saves[SAVESLOT1]) * 0x60) >> 3) + 4), save, sizeof(save_data)); // 0x60 = sizeof(save_data) be sure to manually update if save changes
++#endif
+         }
+     }
+ }
+@@ -225,6 +230,9 @@ s32 fileGetSaveStageDifficultyTime(save_data* save, LEVEL_SOLO_SEQUENCE levelid,
+             return 0;
+         }
+ 
++#ifdef GE_RANDOMIZER
++        save = randoTimes();   /* the folders share their times */
++#endif
+         offset = ((difficulty * max_level) + levelid) * 10; //startbit
+         index = (offset >> 3);
+ 
+@@ -282,6 +290,9 @@ void fileSetDifficultyStageTime(save_data *save, LEVEL_SOLO_SEQUENCE levelid, DI
+             newtime = 0x3ff;
+         }
+ 
++#ifdef GE_RANDOMIZER
++        save = randoTimes();   /* the folders share their times */
++#endif
+         offset = ((difficulty * max_level) + levelid) * 10; //startbit
+         index = (offset >> 3);
+ 
+@@ -514,7 +525,11 @@ void fileValidateSaves(void)
+         }
+ 
+         // Block read 5 saves starting at address 4th byte (? bug: address must be multiple of 8 - return is -1)
++#ifdef GE_RANDOMIZER
++        randoFoldersRead(saves);
++#else
+         joyGamePakLongRead(4, &saves, sizeof(save_data) * 5);
++#endif
+ 
+         for (i = SAVESLOT1; i != SAVESLOTRAMROM; i++) //only != matches
+         {
+@@ -628,6 +643,17 @@ STAGESTATUS fileIsStageUnlockedAtDifficulty(s32 foldernum, LEVEL_SOLO_SEQUENCE l
      save_data* save;
      s32 i;
  
@@ -467,7 +511,7 @@ index 004247dc..a48970a5 100644
      if (( fileIsFolderValid(foldernum)) &&
          (levelid >= SP_LEVEL_DAM && levelid < SP_LEVEL_MAX) &&
          (difficulty >= DIFFICULTY_AGENT && difficulty < DIFFICULTY_MAX))
-@@ -790,6 +802,9 @@ void fileUnlockStageInFolderAtDifficulty(s32 foldernum, LEVEL_SOLO_SEQUENCE stag
+@@ -790,6 +816,9 @@ void fileUnlockStageInFolderAtDifficulty(s32 foldernum, LEVEL_SOLO_SEQUENCE stag
              if (i == difficulty)
              {
                  fileCheckSaveStageDifficultyTime(&new_save, stage, i, newtime);
@@ -477,7 +521,7 @@ index 004247dc..a48970a5 100644
              }
              else
              {
-@@ -1249,8 +1264,18 @@ void fileLoadSettingsForFolder(u32 folder)
+@@ -1249,8 +1278,18 @@ void fileLoadSettingsForFolder(u32 folder)
      save_data *save;
      u16 padding;
      u16 options;
