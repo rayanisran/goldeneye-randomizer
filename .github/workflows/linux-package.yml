@@ -1,0 +1,73 @@
+# The randomizer's Linux download, built on demand. Publishing is a separate
+# step: download the artifact into dist/, test it, then randomizer/release.py.
+name: Linux package
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-22.04   # its glibc (2.35) is the oldest that players can have
+    env:
+      SDL2_VERSION: 2.30.0
+      SDL2_SHA256: 36e2e41557e0fa4a1519315c0f5958a87ccb27e25c51776beb6f1239526447b0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0   # the version in the build comes from git describe
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake patchelf zlib1g-dev libgl1-mesa-dev python3-venv python3-tk xvfb \
+            libasound2-dev libpulse-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev \
+            libxss-dev libxkbcommon-dev libdrm-dev libgbm-dev libegl1-mesa-dev libgles2-mesa-dev libwayland-dev \
+            wayland-protocols libdecor-0-dev libdbus-1-dev libudev-dev libibus-1.0-dev
+          /usr/bin/python3 -m venv .venv
+          .venv/bin/pip install --quiet pyinstaller==6.22.3 certifi
+      # Ubuntu's own SDL2 needs libasound, libpulse and libdecor installed; SDL's
+      # own build loads whichever of them the player's system has.
+      - name: Build SDL2
+        run: |
+          curl -fsSL -o /tmp/sdl2.tar.gz \
+            "https://github.com/libsdl-org/SDL/releases/download/release-$SDL2_VERSION/SDL2-$SDL2_VERSION.tar.gz"
+          echo "$SDL2_SHA256  /tmp/sdl2.tar.gz" | sha256sum -c
+          tar xzf /tmp/sdl2.tar.gz -C /tmp
+          cmake -S "/tmp/SDL2-$SDL2_VERSION" -B /tmp/sdl-build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/usr/local -DSDL_STATIC=OFF -DSDL_TEST=OFF
+          cmake --build /tmp/sdl-build -j"$(nproc)"
+          sudo cmake --install /tmp/sdl-build
+          sudo ldconfig
+      - name: Build the game
+        run: ./build-pc.sh ntsc-final
+      - name: Freeze the first-run ROM converter
+        run: |
+          .venv/bin/python -m PyInstaller --onefile --noconfirm --name ge007-convert \
+            --distpath tools_pc/dist/prepare-assets --workpath /tmp/pyinst --specpath /tmp/pyinst \
+            tools_pc/dist/prepare-assets/prepare-assets.py
+      - name: Package
+        run: |
+          rel=$(.venv/bin/python -c "from randomizer.version import RELEASE; print(RELEASE)")
+          echo "REL=$rel" >> "$GITHUB_ENV"
+          tools_pc/bundle-linux.sh "rando-$rel"
+          .venv/bin/python -m randomizer.package --platform linux
+      - name: Test the package
+        run: |
+          mkdir /tmp/try && tar xzf "dist/GoldenEye-Randomizer-$REL-linux.tar.gz" -C /tmp/try
+          cd "/tmp/try/GoldenEye-Randomizer-$REL-linux"
+          ls -la
+          "./GoldenEye Randomizer" --selftest /tmp/result.txt
+          cat /tmp/result.txt && grep -q ^ok /tmp/result.txt
+          ldd ge007.x86_64 && ! ldd ge007.x86_64 | grep "not found"
+          objdump -T ge007.x86_64 | grep -o "GLIBC_[0-9.]*" | sort -Vu | tail -1
+          # the window has to open and stay open (exit 124 = still running)
+          rc=0; timeout 15 xvfb-run -a "./GoldenEye Randomizer" || rc=$?
+          [ "$rc" = 124 ]
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: linux-package
+          path: dist/GoldenEye-Randomizer-*-linux.tar.gz
+          if-no-files-found: error

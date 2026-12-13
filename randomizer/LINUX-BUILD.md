@@ -9,6 +9,10 @@ The Windows package is made the same way with `--platform win64`
 (`tools_pc/bundle-win.sh`). The Linux one has not been built before, so expect
 to fix small things along the way, and test it before sending it.
 
+**Without a Linux machine:** run the *Linux package* workflow on GitHub
+(Actions tab, or `gh workflow run linux-package.yml`). It does steps 1 to 4 on
+Ubuntu 22.04. Put its tar.gz in `dist/` and go on with step 5.
+
 ## 1. Tools
 
 Ubuntu/Debian names; use the equivalents on other distros.
