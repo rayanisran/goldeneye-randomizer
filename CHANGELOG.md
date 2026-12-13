@@ -26,6 +26,11 @@ started on the N64 starts over.
   Some carts only write saves to the SD card after a reset: press Reset before
   switching the console off. Ammo used in a level is saved when the watch is
   opened, an item is found, or the level ends.
+- **Faster levels (N64).** Every frame, the game looked up whether each object
+  should glow, though nothing glows on the N64. Measured in an emulator while
+  standing still, Archives goes from 23 to 30 frames a second, like the
+  original, and Facility from 38 to 43. Other levels gain less or nothing. The
+  mission list is faster too.
 - **Fixed (N64):** quitting a level showed it again for a moment after the
   screen had gone black.
 

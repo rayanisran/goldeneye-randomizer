@@ -197,12 +197,21 @@ s32  randoGuardDropAmmo(WeaponObjRecord *weapon, s32 qty);
 /* propobj.c / chr.c rendering: the tint for this prop this frame (an item
  * still to find glows gold; a guard carrying one gets a saturation change),
  * 0 = none. */
+#ifndef PORT
+/* The N64 draws no tints. Looking for them went through the level's items for
+ * every object, every frame: Archives ran at 23 fps instead of 30 (emulator). */
+#define randoGlow(prop)           0
+#define randoGlowBegin(gdl, tint) (gdl)
+#define randoGlowEnd(gdl, tint)   (gdl)
+#define randoSightSize(prop, size) (size)
+#else
 u32  randoGlow(PropRecord *prop);
 /* Around a model's draw: apply randoGlow's tint (0 emits nothing). */
 Gfx *randoGlowBegin(Gfx *gdl, u32 tint);
 Gfx *randoGlowEnd(Gfx *gdl, u32 tint);
 /* propobj.c distance fade and culling: glowing items stay visible as far as a guard. */
 f32  randoSightSize(PropRecord *prop, f32 size);
+#endif
 
 /* Mirror mode (a seed setting, PC only): each time a level is entered it is
  * randomly mirrored or not. lv.c / bondview2.c wrap the world and the sight in

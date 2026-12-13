@@ -498,7 +498,7 @@ static s32 hasCradleKey(void)
 }
 
 /* Found items of a kind, by key bit: letters of the code word, clearances. */
-static u32 foundKeybits(s32 kind)
+static u32 foundKeybitsNow(s32 kind)
 {
     u32 bits = 0;
     s32 i;
@@ -511,6 +511,30 @@ static u32 foundKeybits(s32 kind)
         }
     }
     return bits;
+}
+
+/* The level screen asks for every level several times a frame, and going
+ * through all the items each time is slow on the N64: only done again when an
+ * item was found. */
+static u32 foundKeybits(s32 kind)
+{
+    static RandoSave at;
+    static u32 letters, clearances;
+    static s32 valid;
+    s32 i, same = valid && at.seedlo == s_save.seedlo && at.seedhi == s_save.seedhi;
+
+    for (i = 0; same && i < RANDO_MAX_ITEMS / 32; i++)
+    {
+        same = at.found[i] == s_save.found[i];
+    }
+    if (!same)
+    {
+        letters = foundKeybitsNow(KIND_LETTER);
+        clearances = foundKeybitsNow(KIND_CLEARANCE);
+        at = s_save;
+        valid = TRUE;
+    }
+    return kind == KIND_LETTER ? letters : clearances;
 }
 
 static s32 lettersFound(void)
@@ -1796,6 +1820,7 @@ s32 randoHideScriptText(s32 txt)
 
 static void snapshot(void)
 {
+    InvItem *first, *item;
     s32 i;
 
     if (g_CurrentPlayer == NULL)
@@ -1805,17 +1830,31 @@ static void snapshot(void)
 
     memset(s_snapWeapons, 0, sizeof(s_snapWeapons));
     memset(s_snapDuals, 0, sizeof(s_snapDuals));
-    for (i = ITEM_KNIFE; i < RANDO_ITEM_SLOTS && i < ITEM_IDS_MAX; i++)
+    /* once through the inventory, not once for every weapon there is */
+    first = item = g_CurrentPlayer->ptr_inventory_first_in_cycle;
+    while (item != NULL)
     {
+        s32 dual = item->type == INV_ITEM_DUAL;
+
+        i = -1;
+        if (item->type == INV_ITEM_WEAPON)
+        {
+            i = item->type_inv_item.type_weap.weapon;
+        }
+        else if (dual && item->type_inv_item.type_dual.weapon_right == item->type_inv_item.type_dual.weapon_left)
+        {
+            i = item->type_inv_item.type_dual.weapon_right;
+        }
         /* The Cradle key is tracked by its found bit only: carried as a
          * watch item it would meet Bunker 1's copy-the-key objective. */
-        if (bondinvHasInvItem(i) && i != ITEM_GOLDENEYEKEY)
+        if (i >= ITEM_KNIFE && i < RANDO_ITEM_SLOTS && i < ITEM_IDS_MAX && (dual || i != ITEM_GOLDENEYEKEY))
         {
-            bitSet(s_snapWeapons, i);
+            bitSet(dual ? s_snapDuals : s_snapWeapons, i);
         }
-        if (bondinvHasDualWeapon(i, i))
+        item = item->next;
+        if (item == first)
         {
-            bitSet(s_snapDuals, i);
+            break;
         }
     }
     for (i = 0; i < RANDO_AMMO_SLOTS; i++)
@@ -2278,6 +2317,8 @@ s32 randoGuardDropAmmo(WeaponObjRecord *weapon, s32 qty)
 
 /* ------------------------------------------------------------ easy to spot */
 
+#ifdef PORT   /* N64: see rando.h */
+
 #define GLOW_PERIOD  80        /* ticks (60 a second) per pulse */
 #define GLOW_SIGHT   100.0f    /* model size the distance fade uses for glowing items: a guard's */
 #define GLOW_MAX_SIZE 20.0f    /* only items smaller than this glow: keys, keycards, mines, bugs
@@ -2393,6 +2434,8 @@ f32 randoSightSize(PropRecord *prop, f32 size)
 {
     return (size < GLOW_SIGHT && randoGlow(prop) != 0) ? GLOW_SIGHT : size;
 }
+
+#endif
 
 /* ------------------------------------------------------------ mirror mode */
 
