@@ -12,4 +12,4 @@ from the same commit go on the same release (tag = RELEASE). Add the release
 to CHANGELOG.md at the same time.
 """
 
-RELEASE = "r7"
+RELEASE = "r7.1"
