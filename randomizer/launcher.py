@@ -937,7 +937,7 @@ def selftest(path):
     try:
         world = worlddata.load()
         res = gen.generate(1, gen.Settings(), world)
-        Path(path).write_text(f"ok {res['code']} {gen.check_words(gen.to_seedfile(res).pack())}\n")
+        Path(path).write_text(f"ok {res['code']} {gen.check_words(res)}\n")
     except Exception as e:   # report anything, this runs without a console
         Path(path).write_text(f"fail {e!r}\n")
 

@@ -151,8 +151,11 @@ def run_id(code):
     return int(hashlib.sha256(code.upper().encode()).hexdigest()[:16], 16)
 
 
-def check_words(seed_bytes):
-    h = hashlib.sha256(seed_bytes).digest()
+def check_words(res):
+    """Four words both racers compare. They cover the whole seed file, item names
+    included, so a hotfix that renames an item keeps the old name for them
+    (Item.words_label): r7 and r7.1 have to show the same words."""
+    h = hashlib.sha256(to_seedfile(res, for_words=True).pack()).digest()
     return " ".join(CHECK_WORDS[b % len(CHECK_WORDS)] for b in h[:4])
 
 
@@ -683,7 +686,7 @@ def pick_loadout(rng):
 
 # ------------------------------------------------------------------ output
 
-def to_seedfile(res):
+def to_seedfile(res, for_words=False):
     world, homes, settings = res["world"], res["homes"], res["settings"]
     items, props, ammo = world["enums"]["items"], world["enums"]["props"], world["enums"]["ammo"]
 
@@ -738,7 +741,7 @@ def to_seedfile(res):
             model=props[model], weaponnum=items[weapon] if weapon else -1, kind=kind,
             place=SP[spot.level] if spot.level else seedfile.NO_LEVEL, mode=mode, ref=ref,
             flags=home.get("flags1", 0) if home else 0, flags2=home.get("flags2", 0) if home else 0,
-            name="" if it.pickup else f"Picked up {it.label}.",   # armor and guns: the game's own message
+            name="" if it.pickup else f"Picked up {for_words and it.words_label or it.label}.",   # armor and guns: the game's own message
             ammotype=ammo[it.ammo[0]] if it.ammo else 0,
             ammo=home["armour"] if it.pickup == "Armour" else it.ammo[1] if it.ammo else 0,   # armor: percent
             keybit=SP[it.clearance] if it.clearance else it.letter if it.letter >= 0 else it.newlock_bit))
@@ -810,7 +813,7 @@ def write(res, out):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     blob = to_seedfile(res).pack()
-    words = check_words(blob)
+    words = check_words(res)
     (out / "seed.bin").write_bytes(blob)
     (out / f"spoiler-{res['code']}.txt").write_text(spoiler(res, words), encoding="utf-8", newline="\n")
     (out / "current.txt").write_text(f"{res['code']}\n{words}\n", encoding="utf-8", newline="\n")

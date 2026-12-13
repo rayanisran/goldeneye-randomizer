@@ -44,6 +44,7 @@ class Item:
     clearance: str = None      # mission clearance: opens this level
     letter: int = -1           # code letter: its place in the code word (Cradle goal)
     bundle: tuple = ()         # records lying beside it in the original (its ammo), part of the item now
+    words_label: str = None    # label as of r7, for the check words (generate.check_words)
     pickup: str = None         # a level's own body armor / floor weapon ("Armour", "Collectable")
 
     def capabilities(self):
@@ -146,16 +147,18 @@ POOL = [
     # and that ammo. Ammo further away (Surface's other three boxes) stays.
     Item("surface1_grenade_launcher", "a grenade launcher", "surface1",
          Rec("Collectable", item="ITEM_GRENADELAUNCH"), weapon="ITEM_GRENADELAUNCH",
-         ammo=("AMMO_GRENADEROUND", 6), bundle=(111,), progression=False),
+         ammo=("AMMO_GRENADEROUND", 6), bundle=(111,), words_label="a grenade launcher, 6 rounds", progression=False),
     Item("streets_grenade_launcher", "a grenade launcher", "streets",
          Rec("Collectable", item="ITEM_GRENADELAUNCH"), weapon="ITEM_GRENADELAUNCH",
-         ammo=("AMMO_GRENADEROUND", 6), bundle=(140,), progression=False),
+         ammo=("AMMO_GRENADEROUND", 6), bundle=(140,), words_label="a grenade launcher, 6 rounds", progression=False),
     Item("depot_rocket_launcher", "a rocket launcher", "depot",
          Rec("Collectable", item="ITEM_ROCKETLAUNCH"), weapon="ITEM_ROCKETLAUNCH",
-         ammo=("AMMO_ROCKETS", 3), bundle=(119, 120, 121), progression=False),
+         ammo=("AMMO_ROCKETS", 3), bundle=(119, 120, 121), words_label="a rocket launcher, 3 rockets",
+         progression=False),
     # on the interrogation table (tagged, but no script or objective uses the tags)
     Item("archives_pp7", "a PP7", "archives", Rec("Collectable", item="ITEM_WPPK"),
-         weapon="ITEM_WPPK", ammo=("AMMO_9MM", 10), bundle=(245,), progression=False),
+         weapon="ITEM_WPPK", ammo=("AMMO_9MM", 10), bundle=(245,), words_label="a PP7 and its magazine",
+         progression=False),
     _ld("facility_remote_mines", "5 remote mines", "facility", "ITEM_REMOTEMINE", "PROP_CHRREMOTEMINE",
         ("AMMO_REMOTEMINE", 5), gives=("remote_mines", "explosives"), progression=False),
     _ld("jungle_remote_mines", "6 remote mines", "jungle", "ITEM_REMOTEMINE", "PROP_CHRREMOTEMINE",

@@ -157,8 +157,8 @@ def main(argv=None):
     rom = patch(Path(a.base).read_bytes(), blob, a.tokens)
     Path(a.out).write_bytes(rom)
     if a.spoiler:
-        Path(a.spoiler).write_text(gen.spoiler(res, gen.check_words(blob)), encoding="utf-8")
-    print(f"{a.out}: race code {res['code']}, check words {gen.check_words(blob)}, "
+        Path(a.spoiler).write_text(gen.spoiler(res, gen.check_words(res)), encoding="utf-8")
+    print(f"{a.out}: race code {res['code']}, check words {gen.check_words(res)}, "
           f"sha1 {hashlib.sha1(rom).hexdigest()[:12]}")
     return 0
 
