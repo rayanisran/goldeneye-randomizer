@@ -167,6 +167,8 @@ compiled in, so it plays like the cartridge.
   folders share their best times.
   Some carts only write saves to the SD card after a reset: press Reset before
   switching the console off.
+- **What is saved when:** items and new guns as soon as you pick them up. Ammo
+  when you open the watch, find an item or leave the level.
 - **Found-items list:** on the menus (mode, mission, difficulty and briefing
   screens), press **L** or **R**. **A** or **Z**: next page, **B**: previous
   page, **L** or **R**: close.

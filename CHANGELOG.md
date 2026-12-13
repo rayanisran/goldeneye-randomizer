@@ -24,7 +24,8 @@ started on the N64 starts over.
   save type from the game's ID. The ROM now keeps GoldenEye's own ID and saves
   in the same chip as the original game.
   Some carts only write saves to the SD card after a reset: press Reset before
-  switching the console off.
+  switching the console off. Ammo used in a level is saved when the watch is
+  opened, an item is found, or the level ends.
 - **Fixed (N64):** quitting a level showed it again for a moment after the
   screen had gone black.
 

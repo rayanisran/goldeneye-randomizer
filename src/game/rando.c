@@ -299,6 +299,7 @@ static s32 randoIoLoadSeed(u8 *buf, s32 max);
 static s32 s_logOn;                  /* test ROM token -rlog */
 static s32 s_ramLog;                 /* test ROM token -rram: the log goes to RAM_LOG (emulators without IS-Viewer) */
 static s32 s_unlockAll;              /* test ROM token -runlock: every level open */
+static s32 s_savePending;            /* ammo or the gun in hand changed since the last write */
 static s32 s_leaving;                /* a level is being left: one more frame of it is coming */
 static s32 s_listAll;                /* test ROM token -rlistall: item list open on every screen */
 static void ramLogBeat(s32 where);
@@ -2058,10 +2059,28 @@ void randoTick(void)
      * completion. */
     before = s_save;
     commit(FALSE);
+#ifdef PORT
     if (memcmp(&before, &s_save, sizeof(s_save)) != 0)
     {
         saveNow();
     }
+#else
+    /* A write stops the game for a few frames, and in a fight the ammo changes
+     * all the time (the levels lagged, on the console). So only a new weapon is
+     * written at once; the rest waits for the watch to be open, the next find,
+     * or the end of the level. */
+    if (memcmp(&before, &s_save, sizeof(s_save)) != 0)
+    {
+        s_savePending = TRUE;
+    }
+    if (memcmp(before.weapons, s_save.weapons, sizeof(s_save.weapons)) != 0
+        || memcmp(before.duals, s_save.duals, sizeof(s_save.duals)) != 0
+        || (s_savePending && g_CurrentPlayer->watch_animation_state == WATCH_ANIMATION_0x5))
+    {
+        s_savePending = FALSE;
+        saveNow();
+    }
+#endif
 }
 
 static void commit(s32 withhealth)

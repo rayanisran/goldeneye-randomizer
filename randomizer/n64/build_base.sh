@@ -80,7 +80,7 @@ cp build/u/ge007.u.z64 "$OUT"
 # n64rom.py's BASE_STAMP, where the seed goes. It also makes the file too big for
 # the launchers up to r7: their ROMs wouldn't save on this base.
 truncate -s $((0xFF0000)) "$OUT"
-printf 'GERB\0\0\0\4' >> "$OUT"
+printf 'GERB\0\0\0\5' >> "$OUT"
 echo "$OUT (compressed data $RZ of $DATA_ROOM bytes)"
 rm -f src/rando_load.c
 git checkout -q -f "$UPSTREAM"
