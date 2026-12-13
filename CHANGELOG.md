@@ -33,6 +33,8 @@ started on the N64 starts over.
   mission list is faster too.
 - **Fixed (N64):** quitting a level showed it again for a moment after the
   screen had gone black.
+- **Shorter names** for the guns that come with their ammo: "a grenade
+  launcher" instead of "a grenade launcher, 6 rounds". You still get the ammo.
 
 ## [r7](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r7) (2026-12-06)
 

@@ -144,17 +144,17 @@ POOL = [
          weapon="ITEM_TIMEDMINE", model="PROP_CHRTIMEDMINE", ammo=("AMMO_TIMEDMINE", 4), progression=False),
     # Empty guns with their ammo beside them in the original: one item, the gun
     # and that ammo. Ammo further away (Surface's other three boxes) stays.
-    Item("surface1_grenade_launcher", "a grenade launcher, 6 rounds", "surface1",
+    Item("surface1_grenade_launcher", "a grenade launcher", "surface1",
          Rec("Collectable", item="ITEM_GRENADELAUNCH"), weapon="ITEM_GRENADELAUNCH",
          ammo=("AMMO_GRENADEROUND", 6), bundle=(111,), progression=False),
-    Item("streets_grenade_launcher", "a grenade launcher, 6 rounds", "streets",
+    Item("streets_grenade_launcher", "a grenade launcher", "streets",
          Rec("Collectable", item="ITEM_GRENADELAUNCH"), weapon="ITEM_GRENADELAUNCH",
          ammo=("AMMO_GRENADEROUND", 6), bundle=(140,), progression=False),
-    Item("depot_rocket_launcher", "a rocket launcher, 3 rockets", "depot",
+    Item("depot_rocket_launcher", "a rocket launcher", "depot",
          Rec("Collectable", item="ITEM_ROCKETLAUNCH"), weapon="ITEM_ROCKETLAUNCH",
          ammo=("AMMO_ROCKETS", 3), bundle=(119, 120, 121), progression=False),
     # on the interrogation table (tagged, but no script or objective uses the tags)
-    Item("archives_pp7", "a PP7 and its magazine", "archives", Rec("Collectable", item="ITEM_WPPK"),
+    Item("archives_pp7", "a PP7", "archives", Rec("Collectable", item="ITEM_WPPK"),
          weapon="ITEM_WPPK", ammo=("AMMO_9MM", 10), bundle=(245,), progression=False),
     _ld("facility_remote_mines", "5 remote mines", "facility", "ITEM_REMOTEMINE", "PROP_CHRREMOTEMINE",
         ("AMMO_REMOTEMINE", 5), gives=("remote_mines", "explosives"), progression=False),
