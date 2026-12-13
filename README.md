@@ -165,17 +165,8 @@ compiled in, so it plays like the cartridge.
   another seed's ROM on the same save replaces it. The ROM uses the same save
   type as GoldenEye itself (4K EEPROM), so flash carts need no setup. The four
   folders share their best times.
-- **Is it saving?** The found-items list (L or R on the menus) says so at the
-  bottom. If a run is gone after power-off, look there:
-
-  | It says | What it means |
-  |---|---|
-  | Saving works: run loaded at power-on | All good. |
-  | Saving works: new run, the chip was empty | Normal the first time. Later on, the cart didn't keep the save: press Reset and go back to the cart's menu before switching off. |
-  | Saving works: new run, the old one is replaced | The save was from another seed's ROM. |
-  | NOT SAVING | Set this ROM's save type to EEPROM 4K in the cart's menu. |
-  | Nothing about saving | The ROM is from r7 or older, which can't save on every cart. |
-
+  Some carts only write saves to the SD card after a reset: press Reset before
+  switching the console off.
 - **Found-items list:** on the menus (mode, mission, difficulty and briefing
   screens), press **L** or **R**. **A** or **Z**: next page, **B**: previous
   page, **L** or **R**: close.

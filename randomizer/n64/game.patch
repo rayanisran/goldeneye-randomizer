@@ -126,7 +126,7 @@ index bfad266f..a5874587 100644
   */
  void bossRunTitleStage(void) {
 +#ifdef GE_RANDOMIZER
-+    randoStageEnding();   /* quitting or dying: the timer keeps going while the game saves */
++    randoLevelLeaving();   /* quitting or dying: the last frame is black */
 +#endif
      bossSetLoadedStage(LEVELID_TITLE);
  }

@@ -23,8 +23,10 @@ started on the N64 starts over.
 - **Fixed (N64):** progress was lost at power-off on flash carts that pick the
   save type from the game's ID. The ROM now keeps GoldenEye's own ID and saves
   in the same chip as the original game.
-- **The found-items list says if saving works (N64)**, at the bottom: run
-  loaded, new run, or not saving and why.
+  Some carts only write saves to the SD card after a reset: press Reset before
+  switching the console off.
+- **Fixed (N64):** quitting a level showed it again for a moment after the
+  screen had gone black.
 
 ## [r7](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r7) (2026-12-06)
 

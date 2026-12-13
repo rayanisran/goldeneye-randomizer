@@ -200,6 +200,7 @@ void randoLoadRetrace(void)
     static char text[24];
     static RandoTimerPos pos[RANDO_TIMER_CHARS];
     static s32 widths[12];
+    static u32 blanked;   /* the framebuffer last cleared */
     RandoLoadScreen *L = &g_randoLoad;
     void *cur;
     u16 *fb;
@@ -254,6 +255,7 @@ void randoLoadRetrace(void)
         /* showing a stage-heap buffer: blank one of ours and show that instead */
         fbClear(K1(cfb_16[0]), w * h);
         L->cleared = TRUE;
+        blanked = lo;
         osViSwapBuffer(cfb_16[0]);
         return;
     }
@@ -273,10 +275,13 @@ void randoLoadRetrace(void)
     }
     n = randoTimerLayout(text, widths, x, scale, pos);
 
-    if (!L->cleared)   /* the first time: the whole screen goes black */
+    /* the first time the whole screen goes black, and again if a frame that was
+     * still being drawn has come up since */
+    if (!L->cleared || (!L->menu && phys != blanked))
     {
         fbClear(fb, w * h);
         L->cleared = TRUE;
+        blanked = phys;
     }
     else   /* afterwards: only behind the timer */
     {

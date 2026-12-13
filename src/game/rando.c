@@ -296,11 +296,10 @@ static char s_invNames[RANDO_MAX_ITEMS][RANDO_NAME_LEN];   /* watch names of add
 
 static s32 randoIoLoadSeed(u8 *buf, s32 max);
 #ifndef PORT
-static void randoIoRunStart(s32 loaded);
-static const char *saveStatus(s32 *ok);
 static s32 s_logOn;                  /* test ROM token -rlog */
 static s32 s_ramLog;                 /* test ROM token -rram: the log goes to RAM_LOG (emulators without IS-Viewer) */
 static s32 s_unlockAll;              /* test ROM token -runlock: every level open */
+static s32 s_leaving;                /* a level is being left: one more frame of it is coming */
 static s32 s_listAll;                /* test ROM token -rlistall: item list open on every screen */
 static void ramLogBeat(s32 where);
 #define RAM_LOG       0x807F0000     /* -rram: 64 KB at the top of the Expansion Pak */
@@ -746,13 +745,6 @@ static void randoLoad(void)
         }
 
         saveNow();
-#ifndef PORT
-        randoIoRunStart(FALSE);
-    }
-    else
-    {
-        randoIoRunStart(TRUE);
-#endif
     }
     if (s_save.version != RANDO_SAVE_VERSION)
     {
@@ -2134,6 +2126,9 @@ void randoStageLoad(s32 stage)
         RANDOLOG("    leave: done\n");
     }
     s_level = -1;
+#ifndef PORT
+    s_leaving = FALSE;
+#endif
     s_cradleEnd = FALSE;
     if (randoActive() && getPlayerCount() == 1 && briefingpage >= 0
         && mission_folder_setup_entries[briefingpage].stage_id == stage)
@@ -2932,7 +2927,7 @@ Gfx *randoMenuListRender(Gfx *gdl, s32 menu)
         top += 6;
     }
 
-    rows = (LIST_Y1 - top - 2 * LIST_LINE - 10) / LIST_LINE;   /* the footer is two lines */
+    rows = (LIST_Y1 - top - LIST_LINE - 8) / LIST_LINE;
     if (rows < 1)
     {
         rows = 1;
@@ -2964,12 +2959,6 @@ Gfx *randoMenuListRender(Gfx *gdl, s32 menu)
         gdl = listText(gdl, LIST_X0 + 8 + (i / rows) * colW, top + (i % rows) * LIST_LINE, name, 0xF0F0F0FF);
     }
 
-    {
-        s32 ok;
-        const char *status = saveStatus(&ok);
-
-        gdl = listText(gdl, LIST_X0 + 8, LIST_Y1 - 2 * LIST_LINE - 6, status, ok ? 0x40FF60FF : 0xFF5040FF);
-    }
     if (s_listPages > 1)
     {
         strcpy(line, "PAGE ");
@@ -3039,6 +3028,14 @@ Gfx *randoTimerRender(Gfx *gdl)
     s32 i, n, x, y, scale;
 
     g_randoLoad.state = 0;   /* frames are being drawn again */
+    if (s_leaving)
+    {
+        /* the level's last frame: black, like the loading screen after it.
+         * The save can take long enough for the screen to be black already,
+         * and the level would flash up again (seen on the console). */
+        gdl = microcode_constructor(gdl);
+        gdl = listRect(gdl, 0, 0, viGetX(), viGetY(), 0x000000FF);
+    }
     if (!timerWanted())
     {
         s_timerShown = FALSE;
@@ -3152,6 +3149,13 @@ void randoStageEnding(void)
     loadScreenArm(FALSE);
 }
 
+/* boss.c bossRunTitleStage: quitting, dying or done, back to the menus after
+ * the frame being made now. */
+void randoLevelLeaving(void)
+{
+    s_leaving = s_level >= 0 && randoActive();
+}
+
 /* front.c menu_init, before a menu page's init: some load from the cartridge
  * for a second or more (the folder, Bond's picture, the briefing), and the
  * game draws no frames meanwhile. The timer keeps counting on the picture
@@ -3194,11 +3198,6 @@ static EepRun s_eepShadow;      /* what the EEPROM holds: only changed blocks ar
 static s32 s_eepOk = -1;
 static save_data s_times;       /* only its times are used */
 
-/* what the save did since power-on, for the item list */
-enum { SAVE_NOCHIP, SAVE_FAILED, SAVE_LOADED, SAVE_NEW_EMPTY, SAVE_NEW_OTHER };
-static s32 s_saveState;
-static s32 s_eepHadRun;
-
 static s32 eepReady(void)
 {
     s32 i;
@@ -3215,7 +3214,6 @@ static s32 eepReady(void)
         if (s_eepOk)
         {
             s_eep = s_eepShadow;
-            s_eepHadRun = memcmp(s_eep.run.magic, "GERV", 4) == 0;
             if (memcmp(s_eep.timesMagic, "TIM1", 4) == 0)
             {
                 memcpy(s_times.times, s_eep.times, sizeof(s_eep.times));
@@ -3247,46 +3245,6 @@ static void eepStore(void)
             }
         }
     }
-}
-
-/* Called once, with the run loaded or a new one just written. s_eepHadRun:
- * the chip already had a run on it. */
-static void randoIoRunStart(s32 loaded)
-{
-    static EepRun back;
-
-    if (!eepReady())
-    {
-        s_saveState = SAVE_NOCHIP;
-    }
-    else if (loaded)
-    {
-        s_saveState = SAVE_LOADED;
-    }
-    else if (joyGamePakLongRead(EEP_RUN, (u8 *)&back, sizeof(back)) != 0 || memcmp(&back, &s_eep, sizeof(back)) != 0)
-    {
-        s_saveState = SAVE_FAILED;   /* the new run isn't on the chip */
-    }
-    else
-    {
-        s_saveState = s_eepHadRun ? SAVE_NEW_OTHER : SAVE_NEW_EMPTY;
-    }
-}
-
-/* the item list's line about the save: what to look at when a run is gone
- * after power-off */
-static const char *saveStatus(s32 *ok)
-{
-    static const char *text[] = {
-        "NOT SAVING: the cart gives no save chip",
-        "NOT SAVING: the save chip doesn't work",
-        "Saving works: run loaded at power-on",
-        "Saving works: new run, the chip was empty",
-        "Saving works: new run, the old one is replaced",
-    };
-
-    *ok = s_saveState > SAVE_FAILED;
-    return text[s_saveState];
 }
 
 static s32 randoIoLoadSave(RandoSave *save)

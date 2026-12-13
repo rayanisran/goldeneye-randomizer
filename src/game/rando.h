@@ -140,6 +140,8 @@ Gfx *randoTimerRender(Gfx *gdl);
  * is being left (bossReturnTitleStage, before the game saves). With the timer
  * on the last frame, fills in g_randoLoad so it stays on screen. */
 void randoStageEnding(void);
+/* N64, boss.c: back to the menus after the frame being made, which is drawn black */
+void randoLevelLeaving(void);
 /* front.c menu_init, before a menu page's init (which can load for a while
  * with no frames drawn): the same, over the page's picture. */
 void randoMenuLoading(void);
