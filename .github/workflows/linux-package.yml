@@ -53,6 +53,7 @@ jobs:
           rel=$(.venv/bin/python -c "from randomizer.version import RELEASE; print(RELEASE)")
           echo "REL=$rel" >> "$GITHUB_ENV"
           tools_pc/bundle-linux.sh "rando-$rel"
+          cp "/tmp/SDL2-$SDL2_VERSION/LICENSE.txt" "dist/goldeneye-pc-port-rando-$rel-linux-x86_64/licenses/SDL2.txt"
           .venv/bin/python -m randomizer.package --platform linux
       - name: Test the package
         run: |
