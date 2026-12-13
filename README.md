@@ -13,11 +13,8 @@ can race the same game.
 
 What's new in each release: [CHANGELOG.md](CHANGELOG.md).
 
-> **PC only for now.** A real N64 ROM (or a `.bps` patch for your own ROM, for
-> emulators and flashcarts) is **planned but not built yet**. The game-side
-> code is already shared with the N64 build, but loading the seed from the
-> ROM, saving progress to EEPROM, and N64 versions of the item glow and the
-> found-items list haven't been written yet.
+Plays on PC (Windows, Linux) and on a real N64 with a flash cart
+(experimental): see [Playing on an N64](#playing-on-an-n64-everdrive---experimental).
 
 No ROM and no game data are included. You need your own *GoldenEye 007*
 **US (NTSC-U)** ROM, which the game converts on its first launch.
@@ -149,6 +146,16 @@ No Python and nothing else to install.
 
 To check your ROM: `certutil -hashfile ge007.ntsc-final.z64 SHA1` should
 print `abe01e4aeb033b6c0836819f549c791b26cfde83`.
+
+## Playing (Linux)
+
+Download `GoldenEye-Randomizer-<version>-linux.tar.gz` from the releases, then:
+
+1. Extract it somewhere with a short path, like your home folder.
+2. Put your own US ROM in the `data` folder, named exactly
+   `ge007.ntsc-final.z64`.
+3. Run **GoldenEye Randomizer** (`./GoldenEye\ Randomizer` in a terminal),
+   then generate a seed and press **PLAY**, as on Windows.
 
 ## Playing on an N64 (EverDrive) - experimental
 
@@ -293,8 +300,10 @@ that changes no race code or save) and give it a dated `CHANGELOG.md` section.
 
 ## Building a Linux release
 
-This has to run on Linux, because PyInstaller can't cross-build. It's the
-same toolchain the PC port's CI uses. On Debian / Ubuntu:
+This has to run on Linux, because PyInstaller can't cross-build. Without a
+Linux PC, run the *Linux package* workflow on GitHub (Actions tab): it does
+all of the steps below on Ubuntu 22.04. It's the same toolchain the PC port's
+CI uses. On Debian / Ubuntu:
 
 ```sh
 # 1. Dependencies
@@ -350,8 +359,8 @@ To just play from source on Linux, steps 1 and 3 (without PyInstaller) plus
 
 - **N64 ROM / patch:** an N64 version of the glow, and a `.bps` patch so each
   player applies it to their own ROM.
-- **Linux release** built and tested.
-- **Perfect Dark** randomizer, on the same approach.
+- **Perfect Dark:** now its own project,
+  [perfectdark-randomizer](https://github.com/rayanisran/perfectdark-randomizer).
 
 ## Credits and license
 
