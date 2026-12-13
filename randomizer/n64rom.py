@@ -25,7 +25,7 @@ TOKEN_ROM = 0xFFB000     # the game's tokenReadIo address
 TOKEN_LEN = 160 * 4
 OPT_GLOW_ITEMS = 0x04    # seed options byte (rando.c OPT_GLOW_ITEMS)
 BASE_NAME = "ge007-rando-base.z64"
-BASE_STAMP = b"GERB\0\0\0\2"   # build_base.sh, at SEED_ROM: runs are saved in the 4K EEPROM
+BASE_STAMP = b"GERB\0\0\0\3"   # build_base.sh, at SEED_ROM: runs are saved in the 4K EEPROM
 
 # Default game settings (the watch's options), used by every save the player
 # hasn't changed. "GEDF", u16 options, u8 music volume, u8 sound volume

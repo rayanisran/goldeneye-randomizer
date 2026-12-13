@@ -296,7 +296,8 @@ static char s_invNames[RANDO_MAX_ITEMS][RANDO_NAME_LEN];   /* watch names of add
 
 static s32 randoIoLoadSeed(u8 *buf, s32 max);
 #ifndef PORT
-static s32 randoSaveMissing(void);   /* N64: no EEPROM, progress can't be kept */
+static void randoIoRunStart(s32 loaded);
+static const char *saveStatus(s32 *ok);
 static s32 s_logOn;                  /* test ROM token -rlog */
 static s32 s_ramLog;                 /* test ROM token -rram: the log goes to RAM_LOG (emulators without IS-Viewer) */
 static s32 s_unlockAll;              /* test ROM token -runlock: every level open */
@@ -745,6 +746,13 @@ static void randoLoad(void)
         }
 
         saveNow();
+#ifndef PORT
+        randoIoRunStart(FALSE);
+    }
+    else
+    {
+        randoIoRunStart(TRUE);
+#endif
     }
     if (s_save.version != RANDO_SAVE_VERSION)
     {
@@ -2924,7 +2932,7 @@ Gfx *randoMenuListRender(Gfx *gdl, s32 menu)
         top += 6;
     }
 
-    rows = (LIST_Y1 - top - LIST_LINE - 8) / LIST_LINE;
+    rows = (LIST_Y1 - top - 2 * LIST_LINE - 10) / LIST_LINE;   /* the footer is two lines */
     if (rows < 1)
     {
         rows = 1;
@@ -2956,6 +2964,12 @@ Gfx *randoMenuListRender(Gfx *gdl, s32 menu)
         gdl = listText(gdl, LIST_X0 + 8 + (i / rows) * colW, top + (i % rows) * LIST_LINE, name, 0xF0F0F0FF);
     }
 
+    {
+        s32 ok;
+        const char *status = saveStatus(&ok);
+
+        gdl = listText(gdl, LIST_X0 + 8, LIST_Y1 - 2 * LIST_LINE - 6, status, ok ? 0x40FF60FF : 0xFF5040FF);
+    }
     if (s_listPages > 1)
     {
         strcpy(line, "PAGE ");
@@ -3180,15 +3194,28 @@ static EepRun s_eepShadow;      /* what the EEPROM holds: only changed blocks ar
 static s32 s_eepOk = -1;
 static save_data s_times;       /* only its times are used */
 
+/* what the save did since power-on, for the item list */
+enum { SAVE_NOCHIP, SAVE_FAILED, SAVE_LOADED, SAVE_NEW_EMPTY, SAVE_NEW_OTHER };
+static s32 s_saveState;
+static s32 s_eepHadRun;
+
 static s32 eepReady(void)
 {
+    s32 i;
+
     if (s_eepOk < 0)
     {
-        s_eepOk = joyGamePakProbe() != 0;
+        /* one bad answer must not cost the run: the next save would write over it */
+        s_eepOk = FALSE;
+        for (i = 0; i < 8 && !s_eepOk; i++)
+        {
+            s_eepOk = joyGamePakProbe() != 0
+                && joyGamePakLongRead(EEP_RUN, (u8 *)&s_eepShadow, sizeof(s_eepShadow)) == 0;
+        }
         if (s_eepOk)
         {
-            joyGamePakLongRead(EEP_RUN, (u8 *)&s_eepShadow, sizeof(s_eepShadow));
             s_eep = s_eepShadow;
+            s_eepHadRun = memcmp(s_eep.run.magic, "GERV", 4) == 0;
             if (memcmp(s_eep.timesMagic, "TIM1", 4) == 0)
             {
                 memcpy(s_times.times, s_eep.times, sizeof(s_eep.times));
@@ -3213,10 +3240,53 @@ static void eepStore(void)
     {
         if (memcmp((u8 *)&s_eep + b * 8, (u8 *)&s_eepShadow + b * 8, 8) != 0)
         {
-            memcpy((u8 *)&s_eepShadow + b * 8, (u8 *)&s_eep + b * 8, 8);
-            joyGamePakLongWrite(EEP_RUN + b, (u8 *)&s_eepShadow + b * 8, 8);
+            /* a failed write leaves the shadow as it was: the next save tries again */
+            if (joyGamePakLongWrite(EEP_RUN + b, (u8 *)&s_eep + b * 8, 8) == 0)
+            {
+                memcpy((u8 *)&s_eepShadow + b * 8, (u8 *)&s_eep + b * 8, 8);
+            }
         }
     }
+}
+
+/* Called once, with the run loaded or a new one just written. s_eepHadRun:
+ * the chip already had a run on it. */
+static void randoIoRunStart(s32 loaded)
+{
+    static EepRun back;
+
+    if (!eepReady())
+    {
+        s_saveState = SAVE_NOCHIP;
+    }
+    else if (loaded)
+    {
+        s_saveState = SAVE_LOADED;
+    }
+    else if (joyGamePakLongRead(EEP_RUN, (u8 *)&back, sizeof(back)) != 0 || memcmp(&back, &s_eep, sizeof(back)) != 0)
+    {
+        s_saveState = SAVE_FAILED;   /* the new run isn't on the chip */
+    }
+    else
+    {
+        s_saveState = s_eepHadRun ? SAVE_NEW_OTHER : SAVE_NEW_EMPTY;
+    }
+}
+
+/* the item list's line about the save: what to look at when a run is gone
+ * after power-off */
+static const char *saveStatus(s32 *ok)
+{
+    static const char *text[] = {
+        "NOT SAVING: the cart gives no save chip",
+        "NOT SAVING: the save chip doesn't work",
+        "Saving works: run loaded at power-on",
+        "Saving works: new run, the chip was empty",
+        "Saving works: new run, the old one is replaced",
+    };
+
+    *ok = s_saveState > SAVE_FAILED;
+    return text[s_saveState];
 }
 
 static s32 randoIoLoadSave(RandoSave *save)
@@ -3268,11 +3338,6 @@ void randoFolderWrite(save_data *save, s32 slot)
 }
 
 /* ---- end of the save chip ---- */
-
-static s32 randoSaveMissing(void)
-{
-    return s_seed.loaded && !eepReady();
-}
 
 /* Test ROMs only (token -rlog): the progress log goes to the IS-Viewer port,
  * which emulators print. Never written on a normal ROM. */
