@@ -12,6 +12,14 @@ Downloads are on the [releases page](https://github.com/rayanisran/goldeneye-ran
 - **r6.1, r6.2, …** Hotfixes. They keep every race code and save working, so
   r6.1 can race r6.
 
+## [r7.2](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r7.2) (2026-12-26)
+
+Race codes are the same as r7 and r7.1, and the N64 base ROM from r7.1 still
+works.
+
+- **Launcher:** the option that makes keys and gadgets glow now says
+  *(PC only)*, like mirror mode: items don't glow on the N64.
+
 ## [r7.1](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r7.1) (2026-12-12)
 
 Race codes are the same as r7.
