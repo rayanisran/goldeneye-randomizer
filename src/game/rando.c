@@ -299,7 +299,7 @@ static s32 randoIoLoadSeed(u8 *buf, s32 max);
 static s32 s_logOn;                  /* test ROM token -rlog */
 static s32 s_ramLog;                 /* test ROM token -rram: the log goes to RAM_LOG (emulators without IS-Viewer) */
 static s32 s_unlockAll;              /* test ROM token -runlock: every level open */
-static s32 s_savePending;            /* ammo or the gun in hand changed since the last write */
+static s32 s_savePending;            /* something changed since the last write */
 static s32 s_leaving;                /* a level is being left: one more frame of it is coming */
 static s32 s_listAll;                /* test ROM token -rlistall: item list open on every screen */
 static void ramLogBeat(s32 where);
@@ -361,6 +361,14 @@ static void timerAtExit(void)
 #endif
 
 #define saveNow() (timerFold(), randoIoWriteSave(&s_save))
+
+/* A find. On the N64 it is only written when the watch is opened or the level
+ * is left: writing it at once froze the game for 0.1 to 0.3 s at every pickup. */
+#ifdef PORT
+#define saveFind() saveNow()
+#else
+#define saveFind() (s_savePending = TRUE)
+#endif
 
 /* ------------------------------------------------------------ helpers */
 
@@ -1714,7 +1722,7 @@ char *randoOnPickup(ObjectRecord *obj)
                 {
                     foundAmmoStart();
                     bitSet(s_save.found, s_tracked[i].item);
-                    saveNow();
+                    saveFind();
                     RANDOLOG("    picked up #%d on %s (%s%.2f)\n", s_tracked[i].item, s_levelNames[s_level],
                              obj->type == PROPDEF_ARMOUR ? "armor " : "gun ",
                              obj->type == PROPDEF_ARMOUR ? ((BodyArmourRecord *)obj)->amount : 0.0f);
@@ -1760,7 +1768,7 @@ char *randoOnPickup(ObjectRecord *obj)
                     /* add to what's held (give_cur_player_ammo would replace it) */
                     add_ammo_to_inventory(it->ammotype, it->ammo, FALSE, FALSE);
                 }
-                saveNow();
+                saveFind();
                 timerFold();
                 RANDOLOG("    FOUND item #%d on %s: %s [run %d s]\n", s_tracked[i].item, s_levelNames[s_level], it->name,
                          (int)(s_save.runms / 1000));
@@ -2094,8 +2102,7 @@ void randoTick(void)
     snapshot();
 
     /* Weapons, ammo and the gun in hand persist through death and quitting
-     * too, so write them as soon as they change. Health only moves on
-     * completion. */
+     * too. Health only moves on completion. */
     before = s_save;
     commit(FALSE);
 #ifdef PORT
@@ -2104,17 +2111,15 @@ void randoTick(void)
         saveNow();
     }
 #else
-    /* A write stops the game for a few frames, and in a fight the ammo changes
-     * all the time (the levels lagged, on the console). So only a new weapon is
-     * written at once; the rest waits for the watch to be open, the next find,
-     * or the end of the level. */
+    /* A write stops the game for a few frames (fights and pickups lagged, on
+     * the console), so nothing is written in play: only with the watch open or
+     * when the level is left. Switched off before that, the finds are undone
+     * along with the guns and ammo that came with them. */
     if (memcmp(&before, &s_save, sizeof(s_save)) != 0)
     {
         s_savePending = TRUE;
     }
-    if (memcmp(before.weapons, s_save.weapons, sizeof(s_save.weapons)) != 0
-        || memcmp(before.duals, s_save.duals, sizeof(s_save.duals)) != 0
-        || (s_savePending && g_CurrentPlayer->watch_animation_state == WATCH_ANIMATION_0x5))
+    if (s_savePending && g_CurrentPlayer->watch_animation_state == WATCH_ANIMATION_0x5)
     {
         s_savePending = FALSE;
         saveNow();
@@ -3285,8 +3290,30 @@ static s32 eepReady(void)
     return s_eepOk;
 }
 
+static s32 eepWriteBlock(s32 b, const u8 *data)
+{
+    u64 buf;
+    s32 i;
+
+    memcpy(&buf, data, 8);
+    for (i = 0; i < 3; i++)
+    {
+        if (joyGamePakLongWrite(EEP_RUN + b, (u8 *)&buf, 8) == 0)
+        {
+            memcpy((u8 *)&s_eepShadow + b * 8, data, 8);
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+/* Writes the changed blocks (each stalls ~15 ms), the last one first: guns and
+ * ammo are in the chip before the items they came with count as found, and
+ * those before the seed. Switched off at any point, an item is at worst still
+ * there to be found again, never gone without its gun. */
 static void eepStore(void)
 {
+    static const u8 zero[8];
     s32 b;
 
     if (!eepReady())
@@ -3295,16 +3322,22 @@ static void eepStore(void)
     }
     memcpy(s_eep.timesMagic, "TIM1", 4);
     memcpy(s_eep.times, s_times.times, sizeof(s_eep.times));
-    /* a block write stalls ~15 ms: a pickup changes one or two of them */
-    for (b = 0; b < (s32)EEP_RUN_BLOCKS; b++)
+    if (s_eepShadow.run.seedlo != s_eep.run.seedlo || s_eepShadow.run.seedhi != s_eep.run.seedhi)
     {
-        if (memcmp((u8 *)&s_eep + b * 8, (u8 *)&s_eepShadow + b * 8, 8) != 0)
+        /* another seed's run is replaced: void until the new one is complete */
+        if (memcmp(&s_eepShadow, zero, 8) != 0 && !eepWriteBlock(0, zero))
         {
-            /* a failed write leaves the shadow as it was: the next save tries again */
-            if (joyGamePakLongWrite(EEP_RUN + b, (u8 *)&s_eep + b * 8, 8) == 0)
-            {
-                memcpy((u8 *)&s_eepShadow + b * 8, (u8 *)&s_eep + b * 8, 8);
-            }
+            s_savePending = TRUE;
+            return;
+        }
+    }
+    for (b = EEP_RUN_BLOCKS - 1; b >= 0; b--)
+    {
+        if (memcmp((u8 *)&s_eep + b * 8, (u8 *)&s_eepShadow + b * 8, 8) != 0
+            && !eepWriteBlock(b, (u8 *)&s_eep + b * 8))
+        {
+            s_savePending = TRUE;   /* the order matters: the next save goes on from here */
+            return;
         }
     }
 }

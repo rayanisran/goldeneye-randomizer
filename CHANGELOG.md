@@ -12,6 +12,20 @@ Downloads are on the [releases page](https://github.com/rayanisran/goldeneye-ran
 - **r6.1, r6.2, …** Hotfixes. They keep every race code and save working, so
   r6.1 can race r6.
 
+## r7.3 (not released yet)
+
+Race codes and saves from r7.2 keep working. For an N64 ROM, build the base ROM
+again (`randomizer/n64/build_base.sh`).
+
+- **Picking up an item no longer freezes the game (N64).** Every find was
+  written to the save chip at once, which stopped the game for 0.1 to 0.3
+  seconds (measured in an emulator). Nothing is written during play anymore:
+  the game saves when you open the watch and when you leave a level (completed,
+  died or quit).
+- If the console is switched off in the middle of a level, the items found since
+  the last save are back in their spots. An item never counts as found
+  without its gun, even if the power goes out while saving.
+
 ## [r7.2](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r7.2) (2026-12-26)
 
 Race codes are the same as r7 and r7.1, and the N64 base ROM from r7.1 still
