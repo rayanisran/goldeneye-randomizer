@@ -12,7 +12,7 @@ Downloads are on the [releases page](https://github.com/rayanisran/goldeneye-ran
 - **r6.1, r6.2, …** Hotfixes. They keep every race code and save working, so
   r6.1 can race r6.
 
-## r7.3 (not released yet)
+## [r7.3](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r7.3) (2026-12-29)
 
 Race codes and saves from r7.2 keep working. For an N64 ROM, build the base ROM
 again (`randomizer/n64/build_base.sh`).
