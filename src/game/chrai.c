@@ -2219,7 +2219,11 @@ void                   ai(PropDefHeaderRecord *Entityp, PROP_TYPE EntityType)
                             if (prop->type == PROP_TYPE_WEAPON)
                             {
                                 WeaponObjRecord *weapon = prop->weapon;
+#ifdef GE_RANDOMIZER
+                                if (weapon->weaponnum == ai->ITEM_NUM && !randoPlacedItem((ObjectRecord *)weapon))
+#else
                                 if (weapon->weaponnum == ai->ITEM_NUM)
+#endif
                                 {
                                     pass = TRUE;
                                     break;

@@ -83,7 +83,7 @@ index 7938bcb8..6de72025 100644
  #ifdef VERSION_EU
        build/OUTCODE/src/libultrare/io/vimgr.o (.text);
 diff --git a/src/boss.c b/src/boss.c
-index bfad266f..a5874587 100644
+index bfad266f..831359ea 100644
 --- a/src/boss.c
 +++ b/src/boss.c
 @@ -1,3 +1,4 @@
@@ -325,7 +325,7 @@ index 50544ece..4be29ea3 100644
              gdl = mrData.gdl;
  
 diff --git a/src/game/chrai.c b/src/game/chrai.c
-index e7ee9d2b..80e23160 100644
+index e7ee9d2b..ffd521c3 100644
 --- a/src/game/chrai.c
 +++ b/src/game/chrai.c
 @@ -23,6 +23,7 @@
@@ -336,6 +336,15 @@ index e7ee9d2b..80e23160 100644
  #include <assert.h>
  #include <bondaicommands.h>
  #include <bondgame.h>
+@@ -2151,7 +2152,7 @@ void                   ai(PropDefHeaderRecord *Entityp, PROP_TYPE EntityType)
+                             if (prop->type == PROP_TYPE_WEAPON)
+                             {
+                                 WeaponObjRecord *weapon = prop->weapon;
+-                                if (weapon->weaponnum == ai->ITEM_NUM)
++                                if (weapon->weaponnum == ai->ITEM_NUM && !randoPlacedItem((ObjectRecord *)weapon))
+                                 {
+                                     pass = TRUE;
+                                     break;
 @@ -2373,7 +2374,13 @@ void                   ai(PropDefHeaderRecord *Entityp, PROP_TYPE EntityType)
                      volatile PadRecord *pad;
                      u16                 padnum = ntohs(ai->PAD);
@@ -1023,7 +1032,7 @@ index 8c877b2c..a0e0cbf0 100644
  
          if (g_CurrentSetup.propDefs)
 diff --git a/src/game/propobj.c b/src/game/propobj.c
-index 0ae7a3f4..e34c43b6 100644
+index 0ae7a3f4..086c4450 100644
 --- a/src/game/propobj.c
 +++ b/src/game/propobj.c
 @@ -63,6 +63,7 @@
@@ -1034,7 +1043,24 @@ index 0ae7a3f4..e34c43b6 100644
  
  #define PROXIMITY_MINE_TRIGGER_DISTANCE 62500.0f
  
-@@ -5862,7 +5863,11 @@ s32 objTick(struct PropRecord *prop)
+@@ -3454,7 +3455,7 @@ void chrobjWeaponTick(struct PropRecord* prop)
+         }
+         else if (weapon->weaponnum == ITEM_REMOTEMINE)
+         {
+-            if (g_RemoteMineOwnerTriggerFlag)
++            if (g_RemoteMineOwnerTriggerFlag && !randoPlacedItem(obj))   /* one still hidden isn't Bond's to set off */
+             {
+                 owner_player_number = (obj->runtime_bitflags & RUNTIMEBITFLAG_OWNER) >> RUNTIMEBITSHIFT_OWNER;
+                 owner_player_as_bitflag = (1 << owner_player_number);
+@@ -4638,6 +4639,7 @@ s32 objTick(struct PropRecord *prop)
+ 						}
+ 
+ 						chrobjSndCreatePostEventDefault(sndPlaySfx((struct ALBankAlt_s *) g_musicSfxBufferPtr, ATTACH_MINE_SFX, NULL), &prop->pos);
++						if (!randoPlacedItem(obj))   /* knocked loose, not planted */
+ 						objectivestatusCheckDeposit(((struct WeaponObjRecord *) obj)->weaponnum, prop->stan->room);
+ 						sub_GAME_7F0439B8(obj, &collisionPoint, prop->stan, &collisionNormal);
+ 						if (D_80030B0C != NULL)
+@@ -5862,7 +5864,11 @@ s32 objTick(struct PropRecord *prop)
  	}
  	else
  	{
@@ -1046,7 +1072,7 @@ index 0ae7a3f4..e34c43b6 100644
  	}
  
  	if (var_v1_5 != 0)
-@@ -7398,7 +7403,11 @@ Gfx *chrobjRenderProp(PropRecord *prop, Gfx *gdl, s32 arg2)
+@@ -7398,7 +7404,11 @@ Gfx *chrobjRenderProp(PropRecord *prop, Gfx *gdl, s32 arg2)
  
      if ((u8) obj->type != PROPDEF_TINTED_GLASS)
      {
@@ -1058,7 +1084,7 @@ index 0ae7a3f4..e34c43b6 100644
  
          if (((s32) prop->timetoregen > 0) && ((s32) prop->timetoregen < CHROBJ_TIMETOREGEN))
          {
-@@ -7487,7 +7496,17 @@ Gfx *chrobjRenderProp(PropRecord *prop, Gfx *gdl, s32 arg2)
+@@ -7487,7 +7497,17 @@ Gfx *chrobjRenderProp(PropRecord *prop, Gfx *gdl, s32 arg2)
  
      mrData.fogcolour.word = (sp48.rgba[0] << 0x18) | (sp48.rgba[1] << 0x10) | (sp48.rgba[2] << 0x08) | (sp48.rgba[3] << 0x00);
  
@@ -1076,7 +1102,7 @@ index 0ae7a3f4..e34c43b6 100644
  
      return mrData.gdl;
  }
-@@ -10259,6 +10278,10 @@ s32 ammo_collected_from_weapon(WeaponObjRecord *weapon)
+@@ -10259,6 +10279,10 @@ s32 ammo_collected_from_weapon(WeaponObjRecord *weapon)
          qty *= g_SoloAmmoMultiplier;
      }
  
@@ -1087,7 +1113,7 @@ index 0ae7a3f4..e34c43b6 100644
      return qty;
  }
  
-@@ -10458,10 +10481,32 @@ TICKOP propPickupByPlayer(PropRecord *prop, bool showstring)
+@@ -10458,10 +10482,32 @@ TICKOP propPickupByPlayer(PropRecord *prop, bool showstring)
          return TICKOP_NONE;
      }
  
@@ -1120,7 +1146,7 @@ index 0ae7a3f4..e34c43b6 100644
              sndPlaySfx((struct ALBankAlt_s *)g_musicSfxBufferPtr, KEYCARD_SFX, 0);
  
              if (showstring)
-@@ -10715,6 +10760,9 @@ TICKOP propPickupByPlayer(PropRecord *prop, bool showstring)
+@@ -10715,6 +10761,9 @@ TICKOP propPickupByPlayer(PropRecord *prop, bool showstring)
          case PROPDEF_TINTED_GLASS:
          default:
          {
@@ -1130,7 +1156,16 @@ index 0ae7a3f4..e34c43b6 100644
              sndPlaySfx((struct ALBankAlt_s *)g_musicSfxBufferPtr, KEYCARD_SFX, 0);
  
              if (showstring)
-@@ -11726,6 +11774,17 @@ bool chrEquipWeapon(WeaponObjRecord *wep, ChrRecord *chr)
+@@ -11537,7 +11586,7 @@ KeyRecord *check_if_entry_is_collectable(s32 ID, PropRecord *prop) //#MATCH
+     if (prop->type == PROPDEF_KEY)
+     {
+         key = prop->obj;
+-        if (ID == key->keyID)
++        if (ID == key->keyID && !randoPlacedItem((ObjectRecord *)key))   /* hidden here, not thrown */
+         {
+             return key;
+         }
+@@ -11726,6 +11775,17 @@ bool chrEquipWeapon(WeaponObjRecord *wep, ChrRecord *chr)
      wep2 = wep;
      if (wep2->prop && wep2->model)
      {

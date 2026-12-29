@@ -106,6 +106,12 @@ s32  randoExtraInvSlots(void);
 /* gun.c weapon cycling: TRUE = skip this weapon (it uses ammo and none is left). */
 s32  randoSkipEmptyWeapon(s32 right, s32 left);
 
+/* TRUE = the randomizer put this object in the level. The checks for a gadget
+ * Bond threw (Dam and Frigate's bug, Silo's plastique, Surface 2's mine) find
+ * any copy in the level: one hidden there isn't a throw. Nor does Bond's
+ * detonator set off the remote mines still hidden. propobj.c, chrai.c. */
+s32  randoPlacedItem(ObjectRecord *obj);
+
 /* chrai.c TextPrintBottom: TRUE = don't show this script text (Mishkin's "Got safe key"). */
 s32  randoHideScriptText(s32 txt);
 s32  randoTexturePoolBytes(s32 bytes);   /* each level's texture pool, enlarged (set_mt_tex_alloc) */

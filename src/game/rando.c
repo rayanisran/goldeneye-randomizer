@@ -1813,6 +1813,25 @@ char *randoOnPickup(ObjectRecord *obj)
     return NULL;
 }
 
+/* What Bond throws is a record of its own, never one of these. */
+s32 randoPlacedItem(ObjectRecord *obj)
+{
+    s32 i;
+
+    if (s_level < 0)
+    {
+        return FALSE;
+    }
+    for (i = 0; i < s_ntracked; i++)
+    {
+        if (s_tracked[i].rec == obj)
+        {
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
 /* The level script's own words that the seed makes wrong. Mishkin hands
  * over whatever the seed put on him and the script then says "Got safe key"
  * (Archives text 0x0823); it is never the safe key (an item never goes back

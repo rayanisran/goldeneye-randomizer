@@ -3478,7 +3478,11 @@ void chrobjWeaponTick(struct PropRecord* prop)
         }
         else if (weapon->weaponnum == ITEM_REMOTEMINE)
         {
+#ifdef GE_RANDOMIZER
+            if (g_RemoteMineOwnerTriggerFlag && !randoPlacedItem(obj))   /* one still hidden isn't Bond's to set off */
+#else
             if (g_RemoteMineOwnerTriggerFlag)
+#endif
             {
                 owner_player_number = (obj->runtime_bitflags & RUNTIMEBITFLAG_OWNER) >> RUNTIMEBITSHIFT_OWNER;
                 owner_player_as_bitflag = (1 << owner_player_number);
@@ -4671,6 +4675,9 @@ s32 objTick(struct PropRecord *prop)
 						}
 
 						chrobjSndCreatePostEventDefault(sndPlaySfx((struct ALBankAlt_s *) g_musicSfxBufferPtr, ATTACH_MINE_SFX, NULL), &prop->pos);
+#ifdef GE_RANDOMIZER
+						if (!randoPlacedItem(obj))   /* knocked loose, not planted */
+#endif
 						objectivestatusCheckDeposit(((struct WeaponObjRecord *) obj)->weaponnum, prop->stan->room);
 						sub_GAME_7F0439B8(obj, &collisionPoint, prop->stan, &collisionNormal);
 						if (D_80030B0C != NULL)
@@ -11764,7 +11771,11 @@ KeyRecord *check_if_entry_is_collectable(s32 ID, PropRecord *prop) //#MATCH
     if (prop->type == PROPDEF_KEY)
     {
         key = prop->obj;
+#ifdef GE_RANDOMIZER
+        if (ID == key->keyID && !randoPlacedItem((ObjectRecord *)key))   /* hidden here, not thrown */
+#else
         if (ID == key->keyID)
+#endif
         {
             return key;
         }

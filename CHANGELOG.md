@@ -25,6 +25,15 @@ again (`randomizer/n64/build_base.sh`).
 - If the console is switched off in the middle of a level, the items found since
   the last save are back in their spots. An item never counts as found
   without its gun, even if the power goes out while saving.
+- **A hidden bug or mine no longer counts as one you threw (PC and N64).** The
+  levels look for any copy lying around, so one hidden there by the randomizer
+  set them off:
+  - Dam: "Covert modem incorrectly installed" at the start (on 00 Agent the
+    objective failed). Frigate and Surface 2 did the same with their bugs and
+    mines.
+  - Silo: hidden plastique started the 6-minute countdown by itself.
+- **Detonating remote mines no longer blows up the ones still hidden in the
+  level** (PC and N64).
 
 ## [r7.2](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r7.2) (2026-12-26)
 
