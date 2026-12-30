@@ -46,6 +46,7 @@ cp "$EXE" "$OUT/"
 DLLS=(
   SDL2.dll
   zlib1.dll
+  libz-1.dll   # MSYS2's zlib since late 2026
   libwinpthread-1.dll
   libstdc++-6.dll
   libgcc_s_seh-1.dll

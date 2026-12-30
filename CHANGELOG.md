@@ -25,6 +25,9 @@ on a guard could never be picked up. Thanks to TheRealDarXnes for the report.
   missing. The nearest guard like them now has it.
 - An item hidden on a guard of its own level could be missing.
 
+**Launcher:** *Report a bug* saves the version, seed, settings and logs in one
+file and copies it, ready to paste.
+
 ## [r7.3](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r7.3) (2026-12-29)
 
 Race codes and saves from r7.2 keep working. For an N64 ROM, build the base ROM
