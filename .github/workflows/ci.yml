@@ -66,6 +66,8 @@ jobs:
     runs-on: ubuntu-22.04
     outputs:
       code: ${{ steps.filter.outputs.code }}
+      # Only with the repo variable GE_SELFHOSTED=true (without a self-hosted
+      # box the job waits until it's cancelled):
       # Windows builds default to the self-hosted box (fast, local ccache;
       # docs/dev/notes/SELFHOSTED-RUNNER-PLAN.md §G2) for everything EXCEPT:
       # (a) a release build (tag push) -- keep that on a clean, reproducible
@@ -82,7 +84,7 @@ jobs:
 
       - id: runner
         run: |
-          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] || [ "${{ vars.GE_SELFHOSTED }}" != "true" ]; then
             echo "selfhosted=false" >> "$GITHUB_OUTPUT"
           elif [ "${{ github.event_name }}" = "pull_request" ] && \
                [ "${{ github.event.pull_request.head.repo.full_name }}" != "${{ github.repository }}" ]; then
