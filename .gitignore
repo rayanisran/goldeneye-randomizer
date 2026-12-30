@@ -214,3 +214,4 @@ __pycache__/
 
 # N64 base ROM built from your own ROM (randomizer/n64/build_base.sh): never committed
 randomizer/n64/build/
+/bug reports/
