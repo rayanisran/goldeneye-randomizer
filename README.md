@@ -283,6 +283,17 @@ on different machines from the same commit:
 python -m randomizer.release --platform win64     # or linux; --dry-run first to see what it will do
 ```
 
+It goes up as a **pre-release**, which players' launchers skip. A launcher with
+test updates on (Ctrl+click on its version) offers it, so it can be tried
+through the real update. Once it's good:
+
+```sh
+python -m randomizer.release --publish      # same files, now for everyone
+```
+
+If it isn't, fix it, build again and add `--replace`: the test launchers offer
+the new build of the same version. `--withdraw` stops offering a public one.
+
 Whichever machine goes first creates the release: it tags the commit it was
 built from and uses that version's `CHANGELOG.md` section as the release
 notes. The second machine runs `git fetch --tags && git checkout r6`, builds,

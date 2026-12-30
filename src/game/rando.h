@@ -23,6 +23,7 @@ s32  randoActive(void);
 
 /* prop.c setupLoad: after the setup file is rebased, before props spawn. */
 void randoPatchSetup(s32 stageId);
+void randoGiveToGuards(s32 stageId);
 
 /* bondview_r.c: TRUE = skip the level's own start weapons/ammo. */
 s32  randoSkipVanillaLoadout(void);

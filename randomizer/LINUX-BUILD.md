@@ -86,6 +86,9 @@ needs the GitHub CLI logged in to the repo's account (`gh auth login`, or
 the tagged commit. The launcher's update check only offers a release that has
 a package for its own platform, checked against the `.sha256`.
 
+It goes up as a pre-release that only launchers with test updates on are offered;
+`python -m randomizer.release --publish` then makes it public (see the README).
+
 ## 6. Test before sending
 
 In a new empty folder, outside the repo:

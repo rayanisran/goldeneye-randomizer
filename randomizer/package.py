@@ -95,6 +95,9 @@ def main():
     (out / "data" / "rando").mkdir(parents=True, exist_ok=True)
     (out / "data" / "PUT YOUR ROM HERE.txt").write_text(
         "Copy your GoldenEye 007 US ROM into this folder as ge007.ntsc-final.z64\n", encoding="utf-8")
+    commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT, capture_output=True, text=True).stdout
+    (out / "build.txt").write_text(commit + ("-changed" if dirty.strip() else "") + "\n", encoding="ascii")   # release.py, updater.py
     (out / "START HERE.txt").write_text(START_HERE.format(launcher=launcher.name), encoding="utf-8")
 
     if list(out.rglob("*.z64")) or list(out.rglob("*.n64")) or list(out.rglob("*.v64")):

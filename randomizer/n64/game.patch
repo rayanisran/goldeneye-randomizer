@@ -997,7 +997,7 @@ index 4ebf14b1..d3f1253a 100644
                  if (j_text_trigger != 0)
                  {
 diff --git a/src/game/prop.c b/src/game/prop.c
-index 8c877b2c..a0e0cbf0 100644
+index 8c877b2..289890e 100644
 --- a/src/game/prop.c
 +++ b/src/game/prop.c
 @@ -26,6 +26,7 @@
@@ -1031,6 +1031,20 @@ index 8c877b2c..a0e0cbf0 100644
          }
  
          if (g_CurrentSetup.propDefs)
+@@ -1836,6 +1845,13 @@ void proplvreset2(enum LEVELID stageId)
+                 pdefIndex++;
+             }
+ 
++#ifdef GE_RANDOMIZER
++            if (withchrs)
++            {
++                randoGiveToGuards(stageId);
++            }
++#endif
++
+             phead = g_CurrentSetup.propDefs;
+             pdefIndex = 0;
+ 
 diff --git a/src/game/propobj.c b/src/game/propobj.c
 index 0ae7a3f4..086c4450 100644
 --- a/src/game/propobj.c

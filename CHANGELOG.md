@@ -12,6 +12,19 @@ Downloads are on the [releases page](https://github.com/rayanisran/goldeneye-ran
 - **r6.1, r6.2, …** Hotfixes. They keep every race code and save working, so
   r6.1 can race r6.
 
+## [r7.4](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r7.4) (2026-12-30)
+
+Race codes and saves from r7.3 keep working, and a run already started gets the
+fix too. For an N64 ROM, build the base ROM again (`randomizer/n64/build_base.sh`).
+
+**Fixed (PC and N64):** some seeds couldn't be finished, because a needed item
+on a guard could never be picked up. Thanks to TheRealDarXnes for the report.
+
+- A guard carrying the Archives safe key never dropped it.
+- A few guards never appear in their level, and the item they carried was
+  missing. The nearest guard like them now has it.
+- An item hidden on a guard of its own level could be missing.
+
 ## [r7.3](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r7.3) (2026-12-29)
 
 Race codes and saves from r7.2 keep working. For an N64 ROM, build the base ROM

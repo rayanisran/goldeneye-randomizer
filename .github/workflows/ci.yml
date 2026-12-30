@@ -179,7 +179,7 @@ jobs:
   # SDL2 is built from source (2.30.0, the version the 24.04 build bundled
   # and every Linux/Deck test used): the SDK's own libSDL2 is sdl2-compat,
   # which needs SDL3 at runtime. pip is bootstrapped from a hash-pinned
-  # get-pip.py: Debian 11's security archive no longer serves python3-pip.
+  # get-pip.py from its version tag (bootstrap.pypa.io changes under the hash): Debian 11's security archive no longer serves python3-pip.
   linux-build:
     runs-on: ubuntu-24.04
     container:
@@ -212,7 +212,7 @@ jobs:
           echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
           apt-get update
           apt-get install -y patchelf
-          curl -fsSL -o /tmp/get-pip.py https://bootstrap.pypa.io/pip/3.9/get-pip.py
+          curl -fsSL -o /tmp/get-pip.py https://raw.githubusercontent.com/pypa/get-pip/26.2.2/public/3.9/get-pip.py
           echo "$GET_PIP_SHA256  /tmp/get-pip.py" | sha256sum -c
           python3 /tmp/get-pip.py --quiet
 

@@ -1981,6 +1981,13 @@ void proplvreset2(enum LEVELID stageId)
                 pdefIndex++;
             }
 
+#ifdef GE_RANDOMIZER
+            if (withchrs)
+            {
+                randoGiveToGuards(stageId);
+            }
+#endif
+
             phead = g_CurrentSetup.propDefs;
             pdefIndex = 0;
 

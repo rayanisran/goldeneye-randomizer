@@ -956,6 +956,10 @@ static void placeRecord(ObjectRecord *rec, const RandoItem *it, s32 recindex)
     {
         case MODE_GUARD:
             rec->flags |= PROPFLAG_ASSIGNEDTOCHR;
+            /* Mishkin never drops the Archives safe key (a script hands it over):
+             * any other guard has to */
+            rec->flags &= ~PROPFLAG_AIUNDROPPABLE;
+            rec->flags2 |= NOLOAD_ALL;   /* randoGiveToGuards creates it */
             rec->pad = it->ref;
             break;
         case MODE_INSIDE:
@@ -1351,6 +1355,114 @@ void randoPatchSetup(s32 stageId)
         if (s_seed.options & (OPT_MIRROR | OPT_MIRROR_ALL | OPT_MIRROR_SET))
         {
             RANDOLOG("    mirror mode: %s this time\n", s_mirror ? "MIRRORED" : "normal");
+        }
+    }
+}
+
+void domakedefaultobj(s32 stageId, ObjectRecord *obj, s32 cmdindex);         /* prop.c */
+void weaponAssignToHome(s32 stageId, WeaponObjRecord *weapon, s32 cmdindex);
+
+/* The guard record nearest to a guard who isn't in the level, for the item he
+ * should have carried: present, killable, without a randomizer item, and the
+ * same kind of soldier if there is one. */
+static GuardRecord *standInGuard(s32 chrnum)
+{
+    PropDefHeaderRecord *p;
+    GuardRecord *gone = NULL, *best = NULL;
+    f32 bestdist = 0.0f;
+    s32 i;
+
+    for (p = g_CurrentSetup.propDefs; p->type != PROPDEF_END; p = (PropDefHeaderRecord *)((u32 *)p + recordWords(p)))
+    {
+        if (p->type == PROPDEF_GUARD && ((GuardRecord *)p)->chrnum == chrnum)
+        {
+            gone = (GuardRecord *)p;
+        }
+    }
+    if (gone == NULL)
+    {
+        return NULL;
+    }
+    for (p = g_CurrentSetup.propDefs; p->type != PROPDEF_END; p = (PropDefHeaderRecord *)((u32 *)p + recordWords(p)))
+    {
+        GuardRecord *g = (GuardRecord *)p;
+        coord3d *a, *b;
+        f32 dist;
+
+        if (p->type != PROPDEF_GUARD || (g->bitflags & GUARD_SETUP_FLAG_CHR_INVINCIBLE) || chrFindByLiteralId(g->chrnum) == NULL)
+        {
+            continue;
+        }
+        for (i = 0; i < s_ntracked; i++)
+        {
+            if (!s_tracked[i].carried && s_seed.items[s_tracked[i].item].mode == MODE_GUARD && s_tracked[i].rec->pad == g->chrnum)
+            {
+                break;
+            }
+        }
+        if (i < s_ntracked)
+        {
+            continue;
+        }
+        a = &g_CurrentSetup.pads[gone->PadID].pos;
+        b = &g_CurrentSetup.pads[g->PadID].pos;
+        dist = (a->f[0] - b->f[0]) * (a->f[0] - b->f[0]) + (a->f[1] - b->f[1]) * (a->f[1] - b->f[1])
+             + (a->f[2] - b->f[2]) * (a->f[2] - b->f[2]);
+        if (g->BodyID != gone->BodyID)
+        {
+            dist += 1.0e12f;
+        }
+        if (best == NULL || dist < bestdist)
+        {
+            best = g;
+            bestdist = dist;
+        }
+    }
+    return best;
+}
+
+/* Called once every guard of the level exists. The game creates a level's
+ * records in order and skips an item whose guard isn't there: one of the
+ * level's own items listed before the guard who carries it now, or any item on
+ * a guard the game leaves out (a few start inside a wall). */
+void randoGiveToGuards(s32 stageId)
+{
+    s32 i;
+
+    for (i = 0; i < s_ntracked && s_level >= 0; i++)
+    {
+        ObjectRecord *rec = s_tracked[i].rec;
+
+        if (s_tracked[i].carried || s_seed.items[s_tracked[i].item].mode != MODE_GUARD)
+        {
+            continue;
+        }
+        rec->flags2 &= ~NOLOAD_ALL;
+        if (chrFindByLiteralId(rec->pad) == NULL)
+        {
+            GuardRecord *g = standInGuard(rec->pad);
+
+            RANDOLOG("    guard %d isn't here: item #%d goes to guard %d\n", rec->pad, s_tracked[i].item, g ? g->chrnum : -1);
+            if (g == NULL)
+            {
+                continue;
+            }
+            rec->pad = g->chrnum;
+        }
+        if (rec->type == PROPDEF_COLLECTABLE)
+        {
+            weaponAssignToHome(stageId, (WeaponObjRecord *)rec, s_tracked[i].recindex);
+        }
+        else
+        {
+            if (rec->type == PROPDEF_ARMOUR)
+            {
+                BodyArmourRecord *armour = (BodyArmourRecord *)rec;
+
+                armour->initialamount = *(s32 *)&armour->initialamount / 65536.0f;
+                armour->amount = armour->initialamount;
+            }
+            domakedefaultobj(stageId, rec, s_tracked[i].recindex);
         }
     }
 }
