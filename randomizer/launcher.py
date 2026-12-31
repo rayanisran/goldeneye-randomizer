@@ -20,7 +20,7 @@ from tkinter import filedialog, messagebox, ttk
 from . import generate as gen
 import json
 
-from . import bugreport, levels, n64rom, stats as runstats, updater, world as worlddata
+from . import dumplog, levels, n64rom, stats as runstats, updater, world as worlddata
 from .version import RELEASE
 
 APP_TITLE = "GoldenEye Randomizer"
@@ -583,12 +583,12 @@ class Launcher(tk.Tk):
         except (OSError, struct.error):   # no seed, or a damaged one
             pass
         try:
-            path = bugreport.write(self.root / bugreport.FOLDER, APP_TITLE, self.status.get(), log, self.root / "ge007.crash.log")
+            path = dumplog.write(self.root / dumplog.FOLDER, APP_TITLE, self.status.get(), log, self.root / "ge007.crash.log")
         except OSError as e:
             messagebox.showerror(APP_TITLE, f"The log couldn't be saved: {e}")
             return
         if os.name == "nt":
-            bugreport.copy_file(path)
+            dumplog.copy_file(path)
         else:
             self.clipboard_clear()
             self.clipboard_append(path.read_text(encoding="utf-8"))

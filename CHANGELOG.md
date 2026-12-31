@@ -26,7 +26,7 @@ on a guard could never be picked up. Thanks to TheRealDarXnes for the report.
 - An item hidden on a guard of its own level could be missing.
 
 **Launcher:** *Dump log* saves the version, seed, settings and logs in one
-file and copies it, ready to paste.
+file, in the *logs* folder, and copies it, ready to paste.
 
 ## [r7.3](https://github.com/rayanisran/goldeneye-randomizer/releases/tag/r7.3) (2026-12-29)
 
